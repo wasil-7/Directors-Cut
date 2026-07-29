@@ -1,7 +1,7 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI
 from app.models import GameState, CampaignState, MCQChoice
 from app.campaign import CampaignManager
-from app.abilities import AbilityManager
+from app.ai_engine import minimax, expectimax
 
 app = FastAPI(title="Director's Cut AI Engine")
 
@@ -37,8 +37,18 @@ def evaluate_turn(game_state: GameState, campaign: CampaignState):
             "game_state": game_state
         }
         
+    player_idx = game_state.current_turn - 1
+    
+    if game_state.active_villain in ["joker", "vader"]:
+        score, move = expectimax(game_state, depth=3, is_ai_turn=True, player_idx=player_idx)
+    else:
+        score, move = minimax(game_state, depth=3, maximizing=True, player_idx=player_idx)
+        
+    move_payload = move.model_dump() if move != 'Draw' else 'Draw'
+
     return {
         "event": "STANDARD_TURN",
         "action": "PLAY_CARD",
-        "recommended_move": game_state.players[0].cards[0] if game_state.players[0].cards else None
+        "expected_score": score,
+        "recommended_move": move_payload
     }
