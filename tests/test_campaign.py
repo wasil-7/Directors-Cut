@@ -87,3 +87,33 @@ def test_first_mcq_choice_changes_search_depth(monkeypatch):
             card.color, card.value, card.card_type = "Red", "1", "standard"
         evaluate_turn(TurnRequest(game_state=state, campaign=campaign, action="Draw"))
         assert seen[-1] == expected
+
+
+def test_spotlight_overrides_safe_opening_and_normal_phase_cap():
+    data = CampaignManager.start()
+    campaign, state = data["campaign"], data["game_state"]
+    campaign.invasions_occurred = 1
+    campaign.force_invasion = True
+    invaded, _, _ = CampaignManager.check_for_invasion(campaign, state)
+    assert invaded and campaign.invasions_occurred == 2 and not campaign.force_invasion
+
+
+def test_random_invasion_respects_safe_opening_and_phase_cap(monkeypatch):
+    monkeypatch.setattr("app.campaign.random.random", lambda: 0.0)
+    data = CampaignManager.start()
+    campaign, state = data["campaign"], data["game_state"]
+    assert not CampaignManager.check_for_invasion(campaign, state)[0]
+    state.turn_number = 4
+    campaign.invasions_occurred = 1
+    assert not CampaignManager.check_for_invasion(campaign, state)[0]
+
+
+def test_secret_enemy_never_appears_as_a_random_invader(monkeypatch):
+    monkeypatch.setattr("app.campaign.random.random", lambda: 0.0)
+    monkeypatch.setattr("app.campaign.random.choice", lambda pool: pool[-1])
+    data = CampaignManager.start()
+    campaign, state = data["campaign"], data["game_state"]
+    campaign.current_phase = 3
+    state.turn_number = 4
+    invaded, villain, _ = CampaignManager.check_for_invasion(campaign, state)
+    assert invaded and villain != "voldemort"
