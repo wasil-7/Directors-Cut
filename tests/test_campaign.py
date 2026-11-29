@@ -37,13 +37,13 @@ def test_mcq_endpoint_applies_modifier_and_deals(key):
     assert result["campaign"]["game_number_in_phase"] == 2
     assert not result["campaign"]["awaiting_choice"]
     if key == "A":
-        assert len(result["game_state"]["players"][0]["cards"]) == 6
+        assert len(result["game_state"]["players"][0]["cards"]) == 4
         assert result["campaign"]["difficulty_modifier"] == 1.15
     elif key == "B":
         assert result["campaign"]["difficulty_modifier"] == 0.9
     else:
         assert result["campaign"]["force_invasion"]
-        assert len(result["game_state"]["players"][1]["cards"]) == 9
+        assert len(result["game_state"]["players"][1]["cards"]) == 10
 
 
 def test_reject_out_of_sequence_and_invalid_mcqs():
@@ -78,7 +78,7 @@ def test_first_mcq_choice_changes_search_depth(monkeypatch):
         return minimax(state, depth, maximizing, player_idx)
 
     monkeypatch.setattr("app.main.minimax", search)
-    for key, expected in [("A", 3), ("B", 1)]:
+    for key, expected in [("A", 2), ("B", 1)]:
         data = CampaignManager.start()
         campaign, state = data["campaign"], data["game_state"]
         campaign.invasions_occurred = 1

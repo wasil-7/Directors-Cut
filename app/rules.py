@@ -80,10 +80,17 @@ def transition(state, player_idx, move, chosen_color=None):
             steps = 2 if len(board.players) == 2 else 1
         elif card.value == "+2":
             target = (player_idx + board.direction) % len(board.players)
-            draw_cards(board, target, 2)
+            count = len(draw_cards(board, target, 2))
+            if not board.players[target].is_ai:
+                board.penalty_cards += count
             steps = 2
     board.current_turn = (player_idx + steps * board.direction) % len(board.players) + 1
     board.turn_number += 1
     if board.stalled_turns >= len(board.players):
         board.winner_id = "draw"
+    if not board.winner_id and board.turn_number >= board.turn_limit:
+        human = next(p for p in board.players if not p.is_ai)
+        opponent = next(p for p in board.players if p.is_ai)
+        board.winner_id = human.id if len(human.cards) <= len(opponent.cards) else opponent.id
+        board.result_reason = "Time cut: the smaller hand wins. Ties go to the player."
     return board

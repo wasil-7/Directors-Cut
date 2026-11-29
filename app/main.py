@@ -1,5 +1,5 @@
 from fastapi import FastAPI, HTTPException
-from app.models import TurnRequest, CampaignChoice
+from app.models import TurnRequest, CampaignChoice, CampaignStart, CampaignRetry
 from app.campaign import CampaignManager
 from app.ai_engine import minimax, expectimax
 from app.llm_engine import TrashTalkEngine
@@ -15,8 +15,8 @@ def root():
 
 
 @app.post("/campaign/start")
-def start_campaign():
-    return CampaignManager.start()
+def start_campaign(options: CampaignStart = CampaignStart()):
+    return CampaignManager.start(options.hero_id)
 
 
 @app.post("/campaign/mcq")
@@ -24,6 +24,14 @@ def start_campaign():
 def mcq_choice(request: CampaignChoice):
     try:
         return CampaignManager.advance(request.campaign.model_copy(deep=True), request.choice)
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+
+
+@app.post("/campaign/retry")
+def retry_campaign(request: CampaignRetry):
+    try:
+        return CampaignManager.retry(request.campaign.model_copy(deep=True))
     except ValueError as error:
         raise HTTPException(422, str(error)) from error
 
@@ -45,7 +53,10 @@ def evaluate_turn(request: TurnRequest):
         if request.action != "AI":
             if state.players[idx].is_ai:
                 raise ValueError("Wait for your turn")
-            if request.action == "Draw":
+            if request.action == "HERO_ABILITY":
+                events.append(AbilityManager.use_hero(state, request.chosen_color))
+                move = None
+            elif request.action == "Draw":
                 move = "Draw"
             elif request.action == "PLAY_CARD":
                 move = next((c for c in state.players[idx].cards if c.id == request.card_id), None)
@@ -53,8 +64,9 @@ def evaluate_turn(request: TurnRequest):
                     raise ValueError("Card is not in your hand")
             else:
                 raise ValueError("Unknown action")
-            state = transition(state, idx, move, request.chosen_color)
-            events.append({"actor": "You", "action": request.action, "card": getattr(move, "name", "a card")})
+            if request.action != "HERO_ABILITY":
+                state = transition(state, idx, move, request.chosen_color)
+                events.append({"actor": "You", "action": request.action, "card": getattr(move, "name", "a card")})
         elif not state.players[idx].is_ai:
             raise ValueError("The AI cannot play the human turn")
         invaded = False
@@ -69,12 +81,12 @@ def evaluate_turn(request: TurnRequest):
             idx = state.current_turn - 1
             if state.winner_id or not state.players[idx].is_ai:
                 break
-            ability = AbilityManager.apply_signature(state)
+            ability = AbilityManager.apply_signature(state, campaign.current_phase)
             if ability:
                 events.append(ability)
             search = expectimax if state.active_villain in ["joker", "vader"] else minimax
             adjustment = 1 if campaign.difficulty_modifier >= 1.1 else (-1 if campaign.difficulty_modifier <= 0.9 else 0)
-            depth = max(1, min(3, campaign.current_phase + 1 + adjustment))
+            depth = max(1, min(3, campaign.current_phase + adjustment))
             score, move = search(state, depth, True, idx)
             move = move or "Draw"
             state = transition(state, idx, move)

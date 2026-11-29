@@ -1,58 +1,64 @@
-from typing import Dict, Any
-from app.models import GameState, Card
+"""Visible, once-per-match hero powers and bounded enemy pressure."""
+from app.models import GameState
+from app.rules import draw_cards, COLORS
+
 
 class AbilityManager:
-    
-    @staticmethod
-    def execute_hero_buff(ability_name: str, state: GameState, source_player_id: str) -> Dict[str, Any]:
-        if ability_name == "jarvis_override":
-            return {"action": "DISCARD_OPPONENT_BEST", "target": "active_villain"}
-        elif ability_name == "contingency_plan":
-            return {"action": "GRANT_TEAM_IMMUNITY", "duration_rounds": 1}
-        elif ability_name == "jedi_mind_trick":
-            return {"action": "FORCE_DRAW_AND_CONTROL", "cards_drawn": 2}
-        elif ability_name == "expecto_patronum":
-            return {"action": "REDIRECT_DEBUFF_TO_SELF", "damage_reduced": True}
-        return {"action": "NONE"}
-
-    @staticmethod
-    def execute_villain_debuff(debuff_name: str, state: GameState) -> Dict[str, Any]:
-        if debuff_name == "the_snap":
-            state.deck = state.deck[len(state.deck) // 2:]
-            return {"action": "HALVE_DECK", "remaining_deck_size": len(state.deck)}
-        elif debuff_name == "anarchy":
-            return {"action": "ROTATE_HANDS_LEFT"}
-        elif debuff_name == "force_choke":
-            return {"action": "SKIP_AND_DRAW", "cards_drawn": 2}
-        elif debuff_name == "avada_kedavra":
-            return {"action": "ELIMINATE_PLAYER_ROUND"}
-        return {"action": "NONE"}
-
     SIGNATURES = {"thanos": "the_snap", "joker": "anarchy", "vader": "force_choke", "voldemort": "avada_kedavra"}
 
     @staticmethod
-    def apply_signature(state: GameState):
-        from app.rules import draw_cards
+    def use_hero(state: GameState, chosen_color=None):
+        if state.hero_used or state.winner_id or state.players[state.current_turn - 1].is_ai:
+            raise ValueError("Your power is available once per match, on your turn")
+        human = next(p for p in state.players if not p.is_ai)
+        ai_idx = next(i for i, p in enumerate(state.players) if p.is_ai)
+        hero = human.character_id
+        remove = {"iron_man": 2, "batman": 1, "luke": 0, "harry": min(3, max(1, state.penalty_cards))}[hero]
+        if hero == "luke":
+            if chosen_color not in COLORS:
+                raise ValueError("Choose the color for Jedi Mind Trick")
+            state.active_color = chosen_color
+            count = len(draw_cards(state, ai_idx, 3))
+            detail = f"Jedi Mind Trick: enemy draws {count}; active color is {chosen_color}."
+        elif hero == "batman":
+            state.hero_shields = 2
+            detail = "Contingency Plan: discard one and block the next two enemy powers."
+        elif hero == "harry":
+            detail = f"Patronus: remove {min(remove, len(human.cards))} cards after enemy draw pressure."
+        else:
+            detail = "JARVIS Override: remove two cards from your hand."
+        for _ in range(min(remove, len(human.cards))):
+            state.discard.append(human.cards.pop())
+        state.hero_used = True
+        if not human.cards:
+            state.winner_id = human.id
+        return {"actor": human.name, "action": "HERO_ABILITY", "card": detail}
+
+    @staticmethod
+    def apply_signature(state: GameState, phase=2):
         villain = state.active_villain
-        if villain not in AbilityManager.SIGNATURES or state.turn_number - state.last_ability_turn < 6:
+        max_uses = 1 if phase == 1 else 2
+        if villain not in AbilityManager.SIGNATURES or state.ability_uses >= max_uses or state.turn_number - state.last_ability_turn < 10:
             return None
         state.last_ability_turn = state.turn_number
+        state.ability_uses += 1
+        if state.hero_shields:
+            state.hero_shields -= 1
+            return {"actor": "Batman", "action": "SHIELD", "card": "Contingency Plan blocked the enemy power."}
         human = next(i for i, p in enumerate(state.players) if not p.is_ai)
         ai = next(i for i, p in enumerate(state.players) if p.is_ai)
         if villain == "thanos":
             count = len(state.deck) // 2
             state.discard.extend(state.deck[:count])
             del state.deck[:count]
-            detail = f"The Snap: {count} deck cards banished to the discard reserve."
+            detail = f"The Snap: {count} deck cards moved to the recyclable discard reserve."
         elif villain == "joker":
-            state.players[human].cards, state.players[ai].cards = state.players[ai].cards, state.players[human].cards
-            detail = "Anarchy: your hand and the villain hand have been swapped."
-        elif villain == "vader":
-            count = len(draw_cards(state, human, 2))
-            detail = f"Force Choke: you draw {count} cards."
+            # A single-card trade keeps the player's progress intact.
+            if state.players[human].cards and state.players[ai].cards:
+                state.players[human].cards[-1], state.players[ai].cards[-1] = state.players[ai].cards[-1], state.players[human].cards[-1]
+            detail = "Anarchy: one random card from each hand is exchanged."
         else:
-            count = len(draw_cards(state, human, 3))
-            if len(state.players[ai].cards) > 1:
-                state.discard.append(state.players[ai].cards.pop())
-            detail = f"Avada Kedavra: you draw {count}; one villain card is destroyed."
+            count = len(draw_cards(state, human, 1 if villain == "vader" else 2))
+            state.penalty_cards += count
+            detail = f"{'Force Choke' if villain == 'vader' else 'Forbidden Curse'}: you draw {count}."
         return {"actor": villain, "action": "ABILITY", "card": detail}

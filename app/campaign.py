@@ -8,14 +8,18 @@ class CampaignManager:
     INVASION_PROBABILITIES = {1: 0.15, 2: 0.35, 3: 0.85}
 
     @staticmethod
-    def start():
-        campaign = CampaignState(campaign_id=uuid4().hex, current_phase=1, game_number_in_phase=1, invasions_occurred=0)
+    def start(hero_id="iron_man"):
+        campaign = CampaignState(campaign_id=uuid4().hex, current_phase=1, game_number_in_phase=1, invasions_occurred=0, hero_id=hero_id)
         return CampaignManager.response(campaign)
 
     @staticmethod
     def response(campaign):
+        game = new_game(campaign.human_start_cards, campaign.villain_extra_cards + (1 if campaign.current_phase == 1 else 0))
+        game.players[0].character_id = campaign.hero_id
+        game.players[0].name = {"iron_man": "Iron Man", "batman": "Batman", "luke": "Luke Skywalker", "harry": "Harry Potter"}[campaign.hero_id]
+        game.turn_limit = {1: 24, 2: 28, 3: 32}[campaign.current_phase]
         return {"status": "SUCCESS", "campaign": campaign,
-                "game_state": new_game(campaign.human_start_cards, campaign.villain_extra_cards),
+                "game_state": game,
                 "question": None}
 
     @staticmethod
@@ -33,6 +37,7 @@ class CampaignManager:
         human = next(p.id for p in state.players if not p.is_ai)
         if state.winner_id != human:
             campaign.failed = True
+            campaign.matches_lost += 1
             return
         campaign.wins += 1
         if campaign.current_phase == 3 and campaign.game_number_in_phase == 3:
@@ -79,14 +84,21 @@ class CampaignManager:
 
     @staticmethod
     def check_for_invasion(campaign, game_state):
-        if game_state.active_villain != "system_protocol":
+        if game_state.active_villain != "system_protocol" or (game_state.turn_number < 4 and not campaign.force_invasion and not (campaign.current_phase == 3 and campaign.game_number_in_phase == 3)):
             return False, None, "normal"
         risk = CampaignManager.invasion_risk(campaign)
         if risk <= 0 or random.random() >= risk:
             return False, None, "normal"
         final = campaign.current_phase == 3 and campaign.game_number_in_phase == 3
-        pool = [v for v in campaign.active_boss_pool if v in ["thanos", "vader", "joker", "voldemort"] and (campaign.current_phase == 3 or v != "voldemort")]
+        pool = [v for v in campaign.active_boss_pool if v in ["thanos", "vader", "joker", "voldemort"] and v != "voldemort"]
         villain = "voldemort" if final else random.choice(pool or ["vader"])
         campaign.invasions_occurred += 1
         campaign.force_invasion = False
         return True, villain, ["easy", "medium", "hard"][campaign.current_phase - 1]
+
+    @staticmethod
+    def retry(campaign):
+        if not campaign.failed or campaign.completed:
+            raise ValueError("Retry is only available after a lost match")
+        campaign.failed = False
+        return CampaignManager.response(campaign)

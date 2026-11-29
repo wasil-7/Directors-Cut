@@ -29,6 +29,12 @@ class GameState(BaseModel):
     direction: Literal[-1, 1] = 1
     active_color: Optional[Literal["Red", "Blue", "Green", "Yellow"]] = None
     last_ability_turn: int = -6
+    hero_used: bool = False
+    hero_shields: int = 0
+    penalty_cards: int = 0
+    ability_uses: int = 0
+    turn_limit: int = 30
+    result_reason: Optional[str] = None
 
     @model_validator(mode="after")
     def valid_board(self):
@@ -58,9 +64,11 @@ class CampaignState(BaseModel):
     completed: bool = False
     failed: bool = False
     wins: int = Field(default=0, ge=0, le=9)
-    human_start_cards: int = Field(default=7, ge=4, le=7)
+    human_start_cards: int = Field(default=5, ge=4, le=7)
     villain_extra_cards: int = Field(default=0, ge=0, le=6)
     force_invasion: bool = False
+    hero_id: Literal["iron_man", "batman", "luke", "harry"] = "iron_man"
+    matches_lost: int = 0
 
 
 class CampaignChoice(BaseModel):
@@ -70,6 +78,14 @@ class CampaignChoice(BaseModel):
 class TurnRequest(BaseModel):
     game_state: GameState
     campaign: CampaignState
-    action: Literal["AI", "Draw", "PLAY_CARD"] = "AI"
+    action: Literal["AI", "Draw", "PLAY_CARD", "HERO_ABILITY"] = "AI"
     card_id: Optional[str] = None
     chosen_color: Optional[str] = None
+
+
+class CampaignStart(BaseModel):
+    hero_id: Literal["iron_man", "batman", "luke", "harry"] = "iron_man"
+
+
+class CampaignRetry(BaseModel):
+    campaign: CampaignState

@@ -1,0 +1,108 @@
+{
+  "quick_start": [
+    "Goal: empty your hand before the enemy. You start with five cards.",
+    "Click a glowing card that matches the discard COLOR or NUMBER / SYMBOL. A Wild works on any card.",
+    "No useful card? DRAW adds one card and passes the turn. Skip, Reverse and +2 let you play again in this duel.",
+    "Your HERO POWER is free and usable once per match. It does not end your turn. Hover it for the effect.",
+    "Matches have a short turn limit. At the time cut, the smaller hand wins; equal hands favor you. A loss can be retried without losing earlier wins."
+  ],
+  "cards": [
+    {
+      "name": "Number",
+      "text": "Match the active color or the number on the discard."
+    },
+    {
+      "name": "Skip / Reverse",
+      "text": "Play again. Reverse also changes direction."
+    },
+    {
+      "name": "+2",
+      "text": "Enemy draws two; you play again. Penalties do not stack."
+    },
+    {
+      "name": "Wild",
+      "text": "Choose Red, Blue, Green or Yellow. Your chosen color becomes active."
+    }
+  ],
+  "heroes": [
+    {
+      "id": "iron_man",
+      "name": "Iron Man",
+      "title": "THE ENGINEER",
+      "power": "JARVIS Override",
+      "effect": "Remove two cards from your hand. This can win the match.",
+      "tip": "An easy first hero: save the power until you have two cards left."
+    },
+    {
+      "id": "batman",
+      "name": "Batman",
+      "title": "THE TACTICIAN",
+      "power": "Contingency Plan",
+      "effect": "Remove one card. Block the next two enemy powers.",
+      "tip": "Use it after an invasion for protection, or to remove your final card."
+    },
+    {
+      "id": "luke",
+      "name": "Luke Skywalker",
+      "title": "THE REBEL",
+      "power": "Jedi Mind Trick",
+      "effect": "Enemy draws three cards. Choose the active color.",
+      "tip": "Use it when the enemy is nearly out, then choose your strongest color."
+    },
+    {
+      "id": "harry",
+      "name": "Harry Potter",
+      "title": "THE GUARDIAN",
+      "power": "Expecto Patronum",
+      "effect": "Remove one card, or up to three if enemy draw penalties have hit you.",
+      "tip": "Wait for enemy draw pressure, or use it to remove your final card."
+    }
+  ],
+  "enemies": [
+    {
+      "id": "system_protocol",
+      "name": "System Protocol",
+      "power": "No signature power",
+      "effect": "The opening opponent. Plays matching cards and can be replaced by an invader.",
+      "secret": false
+    },
+    {
+      "id": "vader",
+      "name": "Darth Vader",
+      "power": "Force Choke",
+      "effect": "You draw one card. No forced turn loss.",
+      "secret": false
+    },
+    {
+      "id": "thanos",
+      "name": "Thanos",
+      "power": "The Snap",
+      "effect": "Half the draw pile moves to the recyclable reserve. Your hand is safe.",
+      "secret": false
+    },
+    {
+      "id": "joker",
+      "name": "The Joker",
+      "power": "Anarchy",
+      "effect": "Trade one card with the enemy. Your entire hand is never swapped.",
+      "secret": false
+    },
+    {
+      "id": "voldemort",
+      "name": "Lord Voldemort",
+      "power": "Forbidden Curse",
+      "effect": "You draw two cards. Batman can block it. Harry can recover cards afterwards.",
+      "secret": true
+    }
+  ],
+  "campaign": [
+    "Three phases, three matches each. Win nine matches to finish the story.",
+    "Phase 1 / First Contact: 15% invasion chance per eligible player action, maximum one invasion in the phase. Match limit: 24 resolved card/draw turns.",
+    "Phase 2 / Hostile Edit: 35% per eligible action, maximum two invasions in the phase. Match limit: 28 turns.",
+    "Phase 3 / Final Cut: 85% per eligible action, maximum three invasions in the phase. Match limit: 32 turns. The last opponent is a secret until encountered.",
+    "The first four resolved turns are safe. After that, the percentage is checked after an eligible player action while System Protocol is active. These are per-action chances, not a one-time match roll.",
+    "Only one invader appears per match. An enemy uses its power at most once in Phase 1 and twice in later phases, at least ten resolved turns apart. Batman shields block a power.",
+    "After a win, choose A (one fewer starting card, smarter enemy), B (easier enemy search), or C (force an invasion, but the enemy starts with two extra cards). Modifiers persist.",
+    "A loss offers RETRY MATCH. Earlier victories and your selected hero are kept. A new match restores your hero power. The menu can start a new campaign at any time."
+  ]
+}

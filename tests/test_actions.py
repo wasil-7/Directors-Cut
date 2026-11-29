@@ -48,6 +48,7 @@ def test_search_uses_current_opponent_and_does_not_mutate(search):
 def test_villain_signatures_change_state_once_per_cooldown(villain):
     state = board()
     state.active_villain = villain
+    state.turn_number = 4
     before = state.model_dump()
     event = AbilityManager.apply_signature(state)
     assert event["action"] == "ABILITY"
