@@ -18,7 +18,7 @@ func _ready() -> void:
 	load_save()
 
 func has_save() -> bool:
-	return not board.is_empty() and not campaign.get("completed", false) and current_lives > 0
+	return FileAccess.file_exists(save_path) and not board.is_empty() and not campaign.get("completed", false) and current_lives > 0
 
 func snapshot() -> Dictionary:
 	return {"version": SAVE_VERSION, "selected_character_id": selected_character_id, "max_lives": max_lives,

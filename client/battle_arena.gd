@@ -19,20 +19,19 @@ var sounds: Node
 var reveal_tween: Tween
 var recent_lines: Array[String] = []
 var manual: Window
-var menu: Control
 var selected_hero := "iron_man"
-var menu_cards: Dictionary = {}
 var guide: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/guide.json"))
 var final_revealed := false
 var pending_action := "PLAY_CARD"
 var dialogue_id := ""
+var pause_overlay: CanvasLayer
 var mood := Color("00e5ff")
 var api_url := "http://127.0.0.1:8000"
 
 func _ready() -> void:
 	DisplayServer.window_set_title("Director's Cut")
-	sounds = preload("res://sfx.gd").new()
-	add_child(sounds)
+	sounds = SoundManager
+	MusicManager.set_battle(true)
 	$Mute.pressed.connect(func():
 		sounds.muted = not sounds.muted
 		$Mute.text = "SOUND OFF" if sounds.muted else "SOUND ON")
@@ -41,7 +40,7 @@ func _ready() -> void:
 	add_child(manual)
 	$Rules.pressed.connect(func(): manual.open(final_revealed))
 	$HeroPower.pressed.connect(_on_hero_power)
-	build_menu()
+	build_pause_menu()
 	var configured := OS.get_environment("DIRECTORS_CUT_API_URL")
 	if not configured.is_empty():
 		api_url = configured.trim_suffix("/")
@@ -71,13 +70,20 @@ func _ready() -> void:
 	add_child(color_dialog)
 	http_request.timeout = 15.0
 	http_request.request_completed.connect(_on_ai_response_received)
-	$Restart.pressed.connect(func(): menu.show())
+	$Restart.pressed.connect(func(): pause_overlay.open())
 	$DialogueRequest.timeout = 5.0
 	$DialogueRequest.request_completed.connect(_on_dialogue_received)
 	$DialogueTimer.timeout.connect(poll_dialogue)
 	set_locked(false)
 	if OS.get_environment("DIRECTORS_CUT_AUTOSTART") == "1":
 		start_campaign("iron_man")
+	elif GameSession.is_continuing_campaign and not GameSession.board.is_empty():
+		GameSession.is_continuing_campaign = false
+		final_revealed = GameSession.final_revealed
+		process_ai_action({"game_state": GameSession.board.duplicate(true), "campaign": GameSession.campaign.duplicate(true), "question": GameSession.question.duplicate(true)})
+		set_locked(false)
+	else:
+		start_campaign(GameSession.selected_character_id)
 
 func log_line(message: String) -> void:
 	if is_instance_valid(reveal_tween):
@@ -181,6 +187,7 @@ func process_ai_action(response: Dictionary) -> void:
 		dialogue_id = str(response.dialogue_id)
 		$ConsoleTitle.text = "THINKING..."
 		$DialogueTimer.start()
+	GameSession.capture(board, campaign, question)
 	render_board()
 	if board.get("winner_id") != null:
 		show_match_result()
@@ -295,7 +302,7 @@ func _on_match_continue() -> void:
 	elif campaign.get("failed", false):
 		send_request("/campaign/retry", {"campaign": campaign})
 	else:
-		menu.show()
+		get_tree().change_scene_to_file("res://main_menu.tscn")
 
 func show_intermission() -> void:
 	if question.is_empty() or busy:
@@ -343,7 +350,7 @@ func hero_info(id: String) -> Dictionary:
 
 func start_campaign(hero: String) -> void:
 	selected_hero = hero
-	menu.hide()
+	GameSession.selected_character_id = hero
 	dialogue_id = ""
 	$DialogueTimer.stop()
 	recent_lines.clear()
@@ -404,75 +411,9 @@ func apply_mood(villain: String) -> void:
 	$ConsoleTitle.add_theme_color_override("font_color", colors[1])
 	console_log.add_theme_color_override("default_color", Color("00ff00") if villain == "system_protocol" else colors[1])
 
-func menu_label(text: String, position: Vector2, dimensions: Vector2, font: int, parent: Control) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.position = position
-	label.size = dimensions
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override("font_size", font)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(label)
-	return label
-
-func build_menu() -> void:
-	menu = Control.new()
-	menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	menu.z_index = 200
-	add_child(menu)
-	var backdrop := ColorRect.new()
-	backdrop.color = Color("101317")
-	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	menu.add_child(backdrop)
-	menu_label("DIRECTOR'S CUT", Vector2(80, 45), Vector2(1600, 80), 64, menu)
-	menu_label("CHOOSE YOUR HERO. REWRITE THE ENDING.", Vector2(84, 140), Vector2(1700, 45), 24, menu).modulate = Color("00e5ff")
-	menu_label("Five starting cards. One free power. Short matches. Your progress survives a retry.", Vector2(84, 195), Vector2(1700, 50), 22, menu)
-	for i in range(guide.heroes.size()):
-		var hero: Dictionary = guide.heroes[i]
-		var button := Button.new()
-		button.position = Vector2(80 + i * 443, 290)
-		button.size = Vector2(420, 540)
-		button.pressed.connect(select_hero.bind(str(hero.id)))
-		menu.add_child(button)
-		menu_cards[hero.id] = button
-		var portrait := preload("res://portrait.gd").new()
-		portrait.character_id = str(hero.id)
-		portrait.position = Vector2(10, 10)
-		portrait.size = Vector2(400, 310)
-		button.add_child(portrait)
-		menu_label(str(hero.name).to_upper(), Vector2(20, 340), Vector2(380, 40), 29, button)
-		menu_label(str(hero.power), Vector2(20, 392), Vector2(380, 40), 22, button).modulate = Color("00e5ff")
-		menu_label(str(hero.effect), Vector2(20, 440), Vector2(380, 95), 21, button)
-	var start := Button.new()
-	start.text = "BEGIN CAMPAIGN  >"
-	start.position = Vector2(1360, 900)
-	start.size = Vector2(456, 80)
-	start.pressed.connect(func(): start_campaign(selected_hero))
-	menu.add_child(start)
-	var rules := Button.new()
-	rules.text = "HOW TO PLAY / 60-SECOND GUIDE"
-	rules.position = Vector2(80, 900)
-	rules.size = Vector2(560, 80)
-	rules.pressed.connect(func(): manual.open(final_revealed))
-	menu.add_child(rules)
-	var resume := Button.new()
-	resume.text = "RETURN TO MATCH"
-	resume.visible = not board.is_empty()
-	menu.visibility_changed.connect(func(): resume.visible = not board.is_empty())
-	resume.position = Vector2(710, 900)
-	resume.size = Vector2(450, 80)
-	resume.pressed.connect(func():
-		if not board.is_empty():
-			menu.hide())
-	menu.add_child(resume)
-	select_hero("iron_man")
-	apply_mood("system_protocol")
-
-func select_hero(id: String) -> void:
-	selected_hero = id
-	for key in menu_cards:
-		menu_cards[key].add_theme_stylebox_override("normal", panel_style(Color("00e5ff") if key == id else Color("3a4b55")))
-		menu_cards[key].add_theme_stylebox_override("hover", panel_style(Color("00e5ff"), Color("1d2a35")))
+func build_pause_menu() -> void:
+	pause_overlay = preload("res://ui/pause_menu.gd").new()
+	add_child(pause_overlay)
 
 func poll_dialogue() -> void:
 	if dialogue_id.is_empty() or $DialogueRequest.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
@@ -498,4 +439,4 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		if event.keycode == KEY_F1:
 			manual.open(final_revealed)
 		elif event.keycode == KEY_ESCAPE:
-			menu.visible = not menu.visible
+			pause_overlay.toggle()

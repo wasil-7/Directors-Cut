@@ -284,7 +284,7 @@ offset_left = 1686.0
 offset_top = 55.0
 offset_right = 1856.0
 offset_bottom = 105.0
-text = "MENU"
+text = "PAUSE"
 theme_override_font_sizes/font_size = 18
 
 [node name="HTTPRequest" type="HTTPRequest" parent="."]

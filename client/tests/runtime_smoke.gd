@@ -19,6 +19,9 @@ func wait_response() -> void:
 	check(false, "HTTP request did not unlock within 20 seconds")
 
 func run() -> void:
+	var session = root.get_node("GameSession")
+	session.save_path = "user://qa-runtime-campaign.json"
+	session.begin("iron_man")
 	arena = load("res://battle_arena.tscn").instantiate()
 	root.add_child(arena)
 	if not arena.busy:
@@ -122,6 +125,7 @@ func run() -> void:
 	if not report_path.is_empty():
 		var file := FileAccess.open(report_path, FileAccess.WRITE)
 		file.store_string(JSON.stringify({"failures": failures, "manual_secret_verified": true, "unimported_png_verified": true, "hero_power_verified": true, "client_server_flow_verified": true}))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(session.save_path))
 	arena.queue_free()
 	root.get_node("MusicManager").stop()
 	root.get_node("SoundManager").stop_all()
