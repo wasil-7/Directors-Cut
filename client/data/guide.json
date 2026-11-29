@@ -98,10 +98,10 @@
   ],
   "campaign": [
     "Three phases, three matches each. Win nine matches to finish the story.",
-    "Phase 1 / First Contact: 15% invasion chance per eligible player action, maximum one invasion in the phase. Match limit: 24 resolved card/draw turns.",
-    "Phase 2 / Hostile Edit: 35% per eligible action, maximum two invasions in the phase. Match limit: 28 turns.",
-    "Phase 3 / Final Cut: 85% per eligible action, maximum three invasions in the phase. Match limit: 32 turns. The last opponent is a secret until encountered.",
-    "The first four resolved turns are safe. After that, the percentage is checked after an eligible player action while System Protocol is active. These are per-action chances, not a one-time match roll.",
+    "Phase 1 / First Contact: 15% invasion chance per eligible player action, maximum one random invasion in the phase. Match limit: 24 resolved card/draw turns.",
+    "Phase 2 / Hostile Edit: 35% per eligible action, maximum two random invasions in the phase. Match limit: 28 turns.",
+    "Phase 3 / Final Cut: 85% per eligible action, maximum three random invasions in the phase. Match limit: 32 turns. The last opponent is a secret until encountered.",
+    "The first four resolved turns are safe from random invasions. Spotlight (C) and the final encounter can arrive immediately and override the normal phase cap. Otherwise the percentage is checked after an eligible player action while System Protocol is active. These are per-action chances, not a one-time match roll.",
     "Only one invader appears per match. An enemy uses its power at most once in Phase 1 and twice in later phases, at least ten resolved turns apart. Batman shields block a power.",
     "After a win, choose A (one fewer starting card, smarter enemy), B (easier enemy search), or C (force an invasion, but the enemy starts with two extra cards). Modifiers persist.",
     "A loss offers RETRY MATCH. Earlier victories and your selected hero are kept. A new match restores your hero power. The menu can start a new campaign at any time."

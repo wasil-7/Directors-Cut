@@ -19,7 +19,7 @@ Match the discard's color or number/symbol. Glowing cards are playable. Draw tak
 
 Every hero has one free power per match. Iron Man removes two cards; Batman removes one and blocks enemy powers; Luke makes the enemy draw three and changes the active color; Harry removes cards after enemy draw pressure. The menu and field manual explain each power.
 
-There are three phases with three matches each. Invasion chances are 15%, 35% and 85% per eligible action after a four-turn safe opening, with phase caps of one, two and three invasions. The last enemy stays hidden in the manual until encountered.
+There are three phases with three matches each. Invasion chances are 15%, 35% and 85% per eligible action after a four-turn safe opening, with normal phase caps of one, two and three invasions. Spotlight (C) and the final encounter override the normal safe opening and cap. The last enemy stays hidden in the manual until encountered.
 
 Matches have limits of 24, 28 and 32 resolved turns by phase. At the limit, the smaller hand wins; ties favor the player. Retry keeps earlier wins. Enemy powers are limited, and Joker exchanges one card rather than entire hands.
 
