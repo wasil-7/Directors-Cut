@@ -100,6 +100,14 @@ offset_right = 1850.0
 offset_bottom = 110.0
 text = "NEW CAMPAIGN"
 
+[node name="Continue" type="Button" parent="."]
+visible = false
+offset_left = 60.0
+offset_top = 300.0
+offset_right = 300.0
+offset_bottom = 355.0
+text = "CONTINUE / RESTART"
+
 [node name="HTTPRequest" type="HTTPRequest" parent="."]
 
 [node name="VFXLayer" type="CanvasLayer" parent="."]

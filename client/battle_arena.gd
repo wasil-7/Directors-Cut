@@ -13,6 +13,7 @@ var endpoint := ""
 var pending_wild := ""
 var color_dialog: ConfirmationDialog
 var match_dialog: ConfirmationDialog
+var mcq_dialog: ConfirmationDialog
 var question: Dictionary = {}
 var api_url := "http://127.0.0.1:8000"
 
@@ -20,6 +21,14 @@ func _ready() -> void:
 	var configured := OS.get_environment("DIRECTORS_CUT_API_URL")
 	if not configured.is_empty():
 		api_url = configured.trim_suffix("/")
+	mcq_dialog = ConfirmationDialog.new()
+	mcq_dialog.title = "INTERMISSION / DIRECT THE NEXT ACT"
+	mcq_dialog.get_ok_button().hide()
+	for key in ["A", "B", "C"]:
+		mcq_dialog.add_button("OPTION " + key, false, key)
+	mcq_dialog.custom_action.connect(_on_mcq_chosen)
+	add_child(mcq_dialog)
+	$Continue.pressed.connect(_on_match_continue)
 	match_dialog = ConfirmationDialog.new()
 	match_dialog.confirmed.connect(_on_match_continue)
 	add_child(match_dialog)
@@ -52,6 +61,7 @@ func set_locked(value: bool) -> void:
 	for child in player_hand.get_children():
 		child.disabled = value or ended
 	$Restart.disabled = value
+	$Continue.disabled = value
 
 func send_request(path: String, payload: Dictionary) -> void:
 	if busy:
@@ -126,6 +136,7 @@ func render_board() -> void:
 		button.add_theme_stylebox_override("normal", card_style(str(card.color)))
 		button.pressed.connect(_on_card_played.bind(card))
 		player_hand.add_child(button)
+	$Continue.visible = board.get("winner_id") != null
 	$TopCard.text = str(board.top_card.name) + "\n" + str(board.get("active_color") if board.get("active_color") != null else board.top_card.color)
 	$TopCard.add_theme_stylebox_override("normal", card_style(str(board.top_card.color)))
 	$VillainCount.text = "%s  /  %d CARDS" % [str(board.active_villain).to_upper().replace("_", " "), board.players[1].cards.size()]
@@ -166,4 +177,16 @@ func _on_match_continue() -> void:
 		send_request("/campaign/start", {})
 
 func show_intermission() -> void:
-	log_line("[SYSTEM] Intermission choices arrive in the next checkpoint.")
+	if question.is_empty() or busy:
+		return
+	mcq_dialog.dialog_text = str(question.text) + "\n\n"
+	for key in ["A", "B", "C"]:
+		mcq_dialog.dialog_text += key + ": " + str(question.options[key]) + "\n\n"
+	mcq_dialog.popup_centered(Vector2i(1000, 300))
+
+func _on_mcq_chosen(key: StringName) -> void:
+	if busy:
+		return
+	mcq_dialog.hide()
+	send_request("/campaign/mcq_choice", {"campaign": campaign, "choice": {"question_id": question.get("id", ""), "selected_option": str(key)}})
+
