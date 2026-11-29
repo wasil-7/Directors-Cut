@@ -226,7 +226,9 @@ func render_board() -> void:
 	if board.active_villain == "system_protocol" and (campaign.get("force_invasion", false) or (campaign.get("current_phase") == 3 and campaign.get("game_number_in_phase") == 3)):
 		risk = 1.0
 	var phase: int = int(campaign.get("current_phase", 1))
-	$CampaignHUD.text = "PHASE %02d / %s     MATCH %d OF 3     INVASION %d%%*" % [phase, ["FIRST CONTACT", "HOSTILE EDIT", "FINAL CUT"][phase - 1], campaign.get("game_number_in_phase", 1), int(risk * 100)]
+	var safe_start: bool = int(board.get("turn_number", 0)) < 4 and not campaign.get("force_invasion", false) and not (phase == 3 and campaign.get("game_number_in_phase") == 3)
+	var risk_text := "SAFE START" if safe_start else "%d%%*" % int(risk * 100)
+	$CampaignHUD.text = "PHASE %02d / %s     MATCH %d OF 3     INVASION %s" % [phase, ["FIRST CONTACT", "HOSTILE EDIT", "FINAL CUT"][phase - 1], campaign.get("game_number_in_phase", 1), risk_text]
 	$CampaignHUD.tooltip_text = "* Per eligible action after four safe turns. Open How to Play for full rules."
 	$TurnBudget.text = "%d / %d TURNS" % [board.get("turn_number", 0), board.get("turn_limit", 30)]
 	$Status.text = "YOUR TURN / EMPTY YOUR HAND" if board.get("winner_id") == null else str(board.get("result_reason") if board.get("result_reason") != null else "MATCH COMPLETE")

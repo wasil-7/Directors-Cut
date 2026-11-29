@@ -50,14 +50,14 @@ func run() -> void:
 	var manual_text := ""
 	for label in arena.manual.find_children("*", "Label", true, false):
 		manual_text += label.text
-	check(not manual_text.contains("Voldemort"), "Final enemy identity must stay hidden before encounter")
+	check(not manual_text.to_lower().contains("voldemort"), "Final enemy identity must stay hidden before encounter")
 	check(manual_text.contains("HIDDEN DIRECTOR"), "Manual must display the locked final entry")
 	arena.manual.open(true)
 	arena.manual.show_tab("ENEMIES")
 	manual_text = ""
 	for label in arena.manual.find_children("*", "Label", true, false):
 		manual_text += label.text
-	check(manual_text.contains("Voldemort"), "Final identity must unlock after encounter")
+	check(manual_text.to_lower().contains("voldemort"), "Final identity must unlock after encounter")
 	arena.manual.hide()
 	# The selected hero power must be a real, non-turn-consuming action.
 	var turns_before: int = arena.board.turn_number
