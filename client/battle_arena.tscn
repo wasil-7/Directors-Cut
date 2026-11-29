@@ -1,7 +1,8 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://battle_arena.gd" id="1"]
 [ext_resource type="Shader" path="res://battle_arena.gdshader" id="2"]
+[ext_resource type="Script" path="res://portrait.gd" id="3"]
 [sub_resource type="ShaderMaterial" id="Glitch"]
 shader = ExtResource("2")
 shader_parameter/glitch_intensity = 0.0
@@ -53,13 +54,55 @@ theme_override_font_sizes/font_size = 28
 
 [node name="TrashTalkConsole" type="RichTextLabel" parent="."]
 offset_left = 1160.0
-offset_top = 320.0
+offset_top = 435.0
 offset_right = 1850.0
 offset_bottom = 740.0
 text = "[SYSTEM] Engine link initialized.\n"
 theme_override_colors/default_color = Color(0.28, 0.9, 0.67, 1)
 theme_override_font_sizes/normal_font_size = 22
 scroll_following = true
+
+[node name="VillainPortrait" type="Control" parent="."]
+mouse_filter = 2
+offset_left = 1350.0
+offset_top = 285.0
+offset_right = 1530.0
+offset_bottom = 425.0
+script = ExtResource("3")
+
+[node name="HeroPortrait" type="Control" parent="."]
+mouse_filter = 2
+offset_left = 70.0
+offset_top = 435.0
+offset_right = 280.0
+offset_bottom = 665.0
+script = ExtResource("3")
+heroic = true
+
+[node name="HeroLabel" type="Label" parent="."]
+offset_left = 85.0
+offset_top = 680.0
+offset_right = 300.0
+offset_bottom = 720.0
+text = "YOU / IRON MAN"
+theme_override_colors/font_color = Color(0.28, 0.9, 0.67, 1)
+
+[node name="HandLabel" type="Label" parent="."]
+offset_left = 60.0
+offset_top = 765.0
+offset_right = 1500.0
+offset_bottom = 810.0
+text = "YOUR HAND"
+theme_override_colors/font_color = Color(0.28, 0.9, 0.67, 1)
+
+[node name="Help" type="Label" parent="."]
+offset_left = 390.0
+offset_top = 645.0
+offset_right = 1120.0
+offset_bottom = 730.0
+text = "Match color or value. Wilds choose a color.\nSkip / Reverse / +2 keep your turn in this duel.\nDrawing ends your turn. Empty your hand to win."
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.6, 0.68, 0.72, 1)
 
 [node name="HandScroll" type="ScrollContainer" parent="."]
 anchor_top = 1.0

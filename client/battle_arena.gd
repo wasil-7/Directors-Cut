@@ -19,6 +19,7 @@ var reveal_tween: Tween
 var api_url := "http://127.0.0.1:8000"
 
 func _ready() -> void:
+	apply_theme()
 	var configured := OS.get_environment("DIRECTORS_CUT_API_URL")
 	if not configured.is_empty():
 		api_url = configured.trim_suffix("/")
@@ -135,6 +136,8 @@ func process_ai_action(response: Dictionary) -> void:
 	var accent: Color = {"thanos": Color("cb9dff"), "vader": Color("ff526e"), "joker": Color("48e5ab"), "voldemort": Color("8aff80")}.get(board.active_villain, Color("4ca5ff"))
 	console_log.add_theme_color_override("default_color", accent)
 	$VillainCount.add_theme_color_override("font_color", accent)
+	$VillainPortrait.accent = accent
+	$VillainPortrait.queue_redraw()
 	render_board()
 	if board.get("winner_id") != null:
 		show_match_result()
@@ -145,11 +148,19 @@ func render_board() -> void:
 		child.queue_free()
 	for card in board.players[0].cards:
 		var button := Button.new()
-		button.text = card.name
+		button.text = str(card.color).to_upper() + "\n\n" + str(card.value)
 		button.custom_minimum_size = Vector2(140, 180)
 		button.add_theme_stylebox_override("normal", card_style(str(card.color)))
+		var hover := card_style(str(card.color))
+		hover.bg_color = hover.bg_color.lightened(0.12)
+		button.add_theme_stylebox_override("hover", hover)
+		button.add_theme_stylebox_override("pressed", hover)
+		button.pivot_offset = Vector2(70, 90)
+		button.mouse_entered.connect(func(): create_tween().tween_property(button, "modulate", Color(1.2, 1.2, 1.2), 0.12))
+		button.mouse_exited.connect(func(): create_tween().tween_property(button, "modulate", Color.WHITE, 0.12))
 		button.pressed.connect(_on_card_played.bind(card))
 		player_hand.add_child(button)
+	$HandLabel.text = "YOUR HAND / %d CARDS%s" % [board.players[0].cards.size(), " / UNO!" if board.players[0].cards.size() == 1 else ""]
 	$Continue.visible = board.get("winner_id") != null
 	$TopCard.text = str(board.top_card.name) + "\n" + str(board.get("active_color") if board.get("active_color") != null else board.top_card.color)
 	$TopCard.add_theme_stylebox_override("normal", card_style(str(board.top_card.color)))
@@ -164,7 +175,14 @@ func render_board() -> void:
 
 func card_style(color_name: String) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
-	style.bg_color = get_color_from_string(color_name).darkened(0.5)
+	style.bg_color = get_color_from_string(color_name).darkened(0.75)
+	style.border_color = get_color_from_string(color_name)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(12)
+	style.shadow_color = Color(0, 0, 0, 0.5)
+	style.shadow_size = 8
+	style.content_margin_left = 14
+	style.content_margin_right = 14
 	return style
 
 func get_color_from_string(color_name: String) -> Color:
@@ -204,3 +222,21 @@ func _on_mcq_chosen(key: StringName) -> void:
 	mcq_dialog.hide()
 	send_request("/campaign/mcq_choice", {"campaign": campaign, "choice": {"question_id": question.get("id", ""), "selected_option": str(key)}})
 
+
+func apply_theme() -> void:
+	var arena_theme := Theme.new()
+	arena_theme.default_font_size = 22
+	for state_name in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("20262d") if state_name != "hover" else Color("303e47")
+		style.border_color = Color("48e5ab") if state_name == "focus" else Color("43515d")
+		style.set_border_width_all(2)
+		style.set_corner_radius_all(8)
+		style.content_margin_left = 18
+		style.content_margin_right = 18
+		style.content_margin_top = 12
+		style.content_margin_bottom = 12
+		arena_theme.set_stylebox(state_name, "Button", style)
+	arena_theme.set_color("font_color", "Button", Color("edf5f5"))
+	arena_theme.set_color("font_disabled_color", "Button", Color("7d8995"))
+	theme = arena_theme
