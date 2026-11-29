@@ -3,6 +3,7 @@ const UI = preload("res://ui/ui_kit.gd")
 var baseline: Dictionary = {}
 var tabs: TabContainer
 var status: Label
+var swatch_materials: Array[ShaderMaterial] = []
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -22,6 +23,7 @@ func _ready() -> void:
 		rebuild()))
 	actions.add_child(UI.button("BACK", cancel))
 	close_requested.connect(cancel)
+	GameConfig.changed.connect(refresh_swatches)
 	rebuild()
 	hide()
 
@@ -94,6 +96,7 @@ func volume(parent: Node, title: String, key: String) -> void:
 	slider.drag_ended.connect(func(_changed: bool): SoundManager.play("ui_click"))
 
 func rebuild() -> void:
+	swatch_materials.clear()
 	var tab_index := tabs.current_tab
 	UI.clear(tabs)
 	var display := section("DISPLAY")
@@ -111,13 +114,18 @@ func rebuild() -> void:
 	samples.add_child(UI.button("TEST SFX", func(): SoundManager.play("uno")))
 	samples.add_child(UI.button("TEST SIGNATURE", func(): SoundManager.play("thanos")))
 	var accessibility := section("ACCESSIBILITY")
-	choice(accessibility, "Color assist", "colorblind", ["Off", "Protanopia", "Deuteranopia", "Tritanopia"])
+	choice(accessibility, "Colorblind mode", "colorblind", ["Off", "Protanopia", "Deuteranopia", "Tritanopia"])
 	var swatches := HBoxContainer.new()
 	swatches.add_theme_constant_override("separation", 18)
 	accessibility.add_child(swatches)
 	for data in [["RED / R", "ff526e"], ["BLUE / B", "4ca5ff"], ["GREEN / G", "48e5ab"], ["YELLOW / Y", "ffe179"]]:
 		var sample := PanelContainer.new()
 		sample.custom_minimum_size = Vector2(230, 115)
+		var material := ShaderMaterial.new()
+		material.shader = preload("res://ui/swatch.gdshader")
+		material.set_shader_parameter("mode", int(GameConfig.values.colorblind))
+		sample.material = material
+		swatch_materials.append(material)
 		sample.add_theme_stylebox_override("panel", UI.panel(Color(data[1]), Color(data[1]).darkened(0.65)))
 		sample.add_child(UI.label(data[0], 22, Color.WHITE))
 		swatches.add_child(sample)
@@ -140,3 +148,7 @@ func cancel() -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		cancel()
+
+func refresh_swatches() -> void:
+	for material in swatch_materials:
+		material.set_shader_parameter("mode", int(GameConfig.values.colorblind))

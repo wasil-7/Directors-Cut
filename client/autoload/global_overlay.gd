@@ -28,7 +28,8 @@ func _ready() -> void:
 
 func refresh() -> void:
 	fps_counter.visible = bool(GameConfig.values.show_fps)
-	color_filter.visible = int(GameConfig.values.colorblind) != 0
+	color_filter.visible = int(GameConfig.values.colorblind) != 0 or bool(GameConfig.values.crt)
+	color_filter.material.set_shader_parameter("crt_enabled", bool(GameConfig.values.crt))
 	color_filter.material.set_shader_parameter("mode", int(GameConfig.values.colorblind))
 
 func _process(delta: float) -> void:

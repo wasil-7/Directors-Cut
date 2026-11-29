@@ -36,6 +36,8 @@ func _ready() -> void:
 		sounds.muted = not sounds.muted
 		$Mute.text = "SOUND OFF" if sounds.muted else "SOUND ON")
 	apply_theme()
+	GameConfig.changed.connect(apply_visual_preferences)
+	apply_visual_preferences()
 	manual = preload("res://field_manual.gd").new()
 	add_child(manual)
 	$Rules.pressed.connect(func(): manual.open(final_revealed))
@@ -279,7 +281,12 @@ func card_style(color_name: String) -> StyleBoxFlat:
 func get_color_from_string(color_name: String) -> Color:
 	return {"Red": Color("ff526e"), "Blue": Color("4ca5ff"), "Green": Color("48e5ab"), "Yellow": Color("ffe179")}.get(color_name, Color("b687ff"))
 
+func apply_visual_preferences() -> void:
+	glitch_overlay.material.set_shader_parameter("crt_enabled", false)
+
 func trigger_invasion_cinematic(_villain_id: String) -> void:
+	if not GameConfig.values.screen_shake:
+		return
 	var mat := glitch_overlay.material as ShaderMaterial
 	var tween := create_tween()
 	tween.tween_property(mat, "shader_parameter/glitch_intensity", 1.0, 0.1)

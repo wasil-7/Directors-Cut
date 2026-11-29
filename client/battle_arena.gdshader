@@ -2,6 +2,7 @@ shader_type canvas_item;
 
 // Captures the entire screen behind the ColorRect
 uniform sampler2D SCREEN_TEXTURE : hint_screen_texture, filter_linear_mipmap;
+uniform bool crt_enabled = true;
 uniform float glitch_intensity : hint_range(0.0, 1.0) = 0.0;
 
 // Generates pseudo-random noise
@@ -20,7 +21,7 @@ void fragment() {
     float g = texture(SCREEN_TEXTURE, uv + vec2(shake, 0.0)).g;
     float b = texture(SCREEN_TEXTURE, uv + vec2(shake - (0.01 * glitch_intensity), 0.0)).b;
     
-    float scanline = 1.0 - 0.025 * (0.5 + 0.5 * sin(FRAGCOORD.y * 3.14159));
+    float scanline = crt_enabled ? 1.0 - 0.025 * (0.5 + 0.5 * sin(FRAGCOORD.y * 3.14159)) : 1.0;
     float vignette = 1.0 - 0.22 * pow(length((uv - 0.5) * 1.3), 1.7);
     COLOR = vec4(vec3(r, g, b) * scanline * vignette, 1.0);
 }
