@@ -8,8 +8,8 @@ var current_tab := "QUICK START"
 
 func _ready() -> void:
 	title = "Director's Cut / Field Manual"
-	size = Vector2i(1120, 700)
-	min_size = Vector2i(750, 480)
+	size = Vector2i(1580, 900)
+	min_size = Vector2i(1000, 650)
 	close_requested.connect(hide)
 	var backdrop := ColorRect.new()
 	backdrop.color = Color("121820")
@@ -43,7 +43,7 @@ func _ready() -> void:
 func open(final_revealed: bool = false) -> void:
 	revealed = final_revealed
 	show_tab(current_tab)
-	popup_centered_clamped(Vector2i(1120, 700), 0.95)
+	popup_centered_clamped(Vector2i(1580, 900), 0.95)
 
 func paragraph(text: String, parent: Node = null) -> void:
 	if parent == null:
@@ -52,7 +52,7 @@ func paragraph(text: String, parent: Node = null) -> void:
 	label.text = text
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.add_theme_font_size_override("font_size", 20)
+	label.add_theme_font_size_override("font_size", 24)
 	parent.add_child(label)
 
 func show_tab(tab_name: String) -> void:
@@ -75,7 +75,7 @@ func show_tab(tab_name: String) -> void:
 			row.add_theme_constant_override("separation", 24)
 			content.add_child(row)
 			var portrait := preload("res://portrait.gd").new()
-			portrait.custom_minimum_size = Vector2(110, 145)
+			portrait.custom_minimum_size = Vector2(140, 185)
 			portrait.character_id = "hidden" if locked else str(entry.id)
 			row.add_child(portrait)
 			var words := VBoxContainer.new()

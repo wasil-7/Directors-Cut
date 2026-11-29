@@ -239,7 +239,8 @@ func render_board() -> void:
 	$VillainSilhouette.set_character(str(board.active_villain))
 	$HeroPower.text = "POWER USED" if board.get("hero_used", false) else "HERO POWER\n" + str(hero.power).to_upper()
 	$HeroPower.tooltip_text = str(hero.effect)
-	$PowerHint.text = "Restores next match." if board.get("hero_used", false) else "Free action / Once per match"
+	$PowerHint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	$PowerHint.text = "Restores next match." if board.get("hero_used", false) else str(hero.effect) + "\nFree / Once per match"
 	$TopCard.pivot_offset = $TopCard.size * 0.5
 	var impact := create_tween()
 	$TopCard.scale = Vector2(1.06, 1.06)
