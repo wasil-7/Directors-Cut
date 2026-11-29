@@ -1,18 +1,21 @@
 {
   "artifact": "DirectorsCut-Windows.zip",
-  "bytes": 1366941079,
-  "sha256": "5f5cac51a9da02f2201474100431a91521e113cfc79b9609bd6f51d909be484b",
+  "bytes": 1369250773,
+  "sha256": "fa1411c01bb344f2e08d29336a4ded6efed9183e21368612bbfe05d805b9212b",
   "target": "Windows 10/11 x64, 8 GB RAM minimum, 12 GB recommended",
-  "source_commit": "c4ac8fcb3b824405c88fe9536a7cdd8b4f5e352f",
-  "python_tests_passed": 51,
-  "balance_matches": 1200,
+  "source_commit": "6f6a7ea",
+  "python_tests_passed": 64,
+  "balance_matches": 480,
   "phase_one_win_rates": {
-    "iron_man": 0.87,
-    "batman": 0.76,
-    "luke": 0.86,
-    "harry": 0.81
+    "iron_man": 0.85,
+    "batman": 0.725,
+    "luke": 0.725,
+    "harry": 0.675
   },
-  "extracted_zip_successful_runs": 2,
+  "native_godot_targets": ["1280x720", "1920x1080"],
+  "native_godot_diagnostics": 0,
+  "portable_checks": ["autoload_smoke.gd", "menu_smoke.gd", "runtime_smoke.gd", "release_flow.gd"],
+  "extracted_zip_successful_runs": 1,
   "live_model": "qwen3.5:0.8b",
   "model_included": true,
   "graphical_review": [
@@ -24,7 +27,7 @@
     "live dialogue in arena",
     "normal graphical close"
   ],
-  "isolation_limit": "Child PATH/proxy isolation was rejected by automatic review; normal bundled runtime paths and a fresh ZIP extraction were verified.",
+  "isolation_limit": "Child PATH/proxy isolation was not performed; real bundled executable, runtime and model paths were verified in the stage folder and a fresh ZIP extraction.",
   "replacement_png_without_import_verified": true,
   "forced_invasion_rule_exceptions_verified": true
 }
