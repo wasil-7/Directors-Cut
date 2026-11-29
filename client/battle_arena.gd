@@ -122,6 +122,7 @@ func _on_card_played(card_data: Dictionary) -> void:
 		return
 	var top: Dictionary = board.get("top_card", {})
 	if card_data.card_type == "wild":
+		color_dialog.title = "Wild / choose the active color"
 		pending_action = "PLAY_CARD"
 		pending_wild = str(card_data.id)
 		set_locked(true)
