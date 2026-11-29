@@ -43,6 +43,8 @@ func menu_button(text: String, action: Callable, y: float, primary: bool = false
 
 func reset_page(name: String, title: String) -> void:
 	current_page = name
+	if page.has_node("Hook"):
+		page.get_node("Hook").visible = name == "home"
 	UI.clear(content)
 	title_label.text = title
 
@@ -55,6 +57,7 @@ func show_home() -> void:
 	menu_button("QUIT GAME", MusicManager.quit_game, 450)
 	var hook := UI.label("OUTPLAY THE DIRECTOR", 28, UI.CYAN)
 	hook.position = Vector2(96, 720)
+	hook.size = Vector2(800, 65)
 	hook.name = "Hook"
 	if not page.has_node("Hook"):
 		page.add_child(hook)

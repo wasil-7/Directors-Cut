@@ -24,7 +24,9 @@ func _ready() -> void:
 	for name in ["GODOT 4", "GDSCRIPT", "PYTHON", "FASTAPI", "PYDANTIC", "OLLAMA", "GIT"]:
 		var pill := PanelContainer.new()
 		pill.add_theme_stylebox_override("panel", UI.panel(Color("335b66")))
-		pill.add_child(UI.label(name, 18))
+		var badge := UI.label(name, 18)
+		badge.autowrap_mode = TextServer.AUTOWRAP_OFF
+		pill.add_child(badge)
 		pills.add_child(pill)
 	stack.add_child(UI.label("QUICK CONTROLS", 28, UI.CYAN))
 	stack.add_child(UI.label("Click cards / Draw to pass / Hero Power once per match\nESC: Pause / F1: Rules / Settings: sound, display and color assist", 24))
