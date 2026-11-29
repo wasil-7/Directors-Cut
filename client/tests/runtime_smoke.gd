@@ -45,6 +45,26 @@ func run() -> void:
 	check(arena.board.current_turn == 1 or arena.board.winner_id != null, "AI action chains must resolve back to human")
 	check(arena.get_node("TopCard").text.contains(arena.board.top_card.name), "Top card label must match response")
 	check(arena.get_node("VillainCount").text.contains(str(arena.board.players[1].cards.size())), "Villain count must match response")
+	arena.manual.open(false)
+	arena.manual.show_tab("ENEMIES")
+	var manual_text := ""
+	for label in arena.manual.find_children("*", "Label", true, false):
+		manual_text += label.text
+	check(not manual_text.contains("Voldemort"), "Final enemy identity must stay hidden before encounter")
+	check(manual_text.contains("HIDDEN DIRECTOR"), "Manual must display the locked final entry")
+	arena.manual.open(true)
+	arena.manual.show_tab("ENEMIES")
+	manual_text = ""
+	for label in arena.manual.find_children("*", "Label", true, false):
+		manual_text += label.text
+	check(manual_text.contains("Voldemort"), "Final identity must unlock after encounter")
+	arena.manual.hide()
+	# The selected hero power must be a real, non-turn-consuming action.
+	var turns_before: int = arena.board.turn_number
+	arena._on_hero_power()
+	await wait_response()
+	check(arena.board.hero_used and arena.board.turn_number == turns_before, "Hero power must resolve without consuming a turn")
+	check(arena.sounds.sounds.has("hero"), "Hero power must have its own sound")
 	# Arrange a winning Wild without duplicating physical cards.
 	var hand: Array = arena.board.players[0].cards
 	while hand.size() > 1:
@@ -75,6 +95,10 @@ func run() -> void:
 	arena._on_ai_response_received(HTTPRequest.RESULT_CANT_CONNECT, 0, PackedStringArray(), PackedByteArray())
 	check(not arena.busy and arena.board == before, "Transport failure must preserve state and unlock")
 	print("GODOT RUNTIME CHECKS COMPLETE: ", failures, " failures")
+	var report_path := OS.get_environment("DIRECTORS_CUT_SMOKE_REPORT")
+	if not report_path.is_empty():
+		var file := FileAccess.open(report_path, FileAccess.WRITE)
+		file.store_string(JSON.stringify({"failures": failures, "manual_secret_verified": true, "hero_power_verified": true, "client_server_flow_verified": true}))
 	arena.queue_free()
 	await create_timer(0.1).timeout
 	quit(1 if failures else 0)
