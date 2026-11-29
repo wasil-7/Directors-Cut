@@ -6,7 +6,7 @@ from app.models import Card, GameState, Player
 COLORS = ["Red", "Blue", "Green", "Yellow"]
 
 
-def new_game():
+def new_game(hand_size=7, ai_extra=0):
     deck = [Card(id=uuid4().hex, name=f"{color} {value}", color=color,
                  value=str(value), card_type="standard")
             for color in COLORS for value in range(10) for _ in range(2)]
@@ -17,11 +17,12 @@ def new_game():
     deck.extend(Card(id=uuid4().hex, name="Wild", color="Wild", value="Wild", card_type="wild") for _ in range(4))
     random.shuffle(deck)
     # Start on a number card so dealing never applies an unseen opening penalty.
+    dealt = hand_size + 7 + ai_extra
     first = next(i for i, c in enumerate(deck) if c.card_type == "standard")
-    deck[first], deck[14] = deck[14], deck[first]
-    players = [Player(id="human", name="You", character_id="iron_man", cards=deck[:7], is_ai=False),
-               Player(id="ai", name="System", character_id="system_protocol", cards=deck[7:14], is_ai=True)]
-    return GameState(game_id=uuid4().hex, top_card=deck[14], players=players, current_turn=1, deck=deck[15:])
+    deck[first], deck[dealt] = deck[dealt], deck[first]
+    players = [Player(id="human", name="You", character_id="iron_man", cards=deck[:hand_size], is_ai=False),
+               Player(id="ai", name="System", character_id="system_protocol", cards=deck[hand_size:dealt], is_ai=True)]
+    return GameState(game_id=uuid4().hex, top_card=deck[dealt], players=players, current_turn=1, deck=deck[dealt + 1:])
 
 
 def valid_moves(hand, top, active_color=None):

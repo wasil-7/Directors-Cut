@@ -1,5 +1,5 @@
 from fastapi import FastAPI, HTTPException
-from app.models import TurnRequest
+from app.models import TurnRequest, CampaignChoice
 from app.campaign import CampaignManager
 from app.ai_engine import minimax, expectimax
 from app.llm_engine import TrashTalkEngine
@@ -14,6 +14,20 @@ def root():
     return {"status": "Engine Operational", "version": "0.2.0"}
 
 
+@app.post("/campaign/start")
+def start_campaign():
+    return CampaignManager.start()
+
+
+@app.post("/campaign/mcq")
+@app.post("/campaign/mcq_choice")
+def mcq_choice(request: CampaignChoice):
+    try:
+        return CampaignManager.advance(request.campaign.model_copy(deep=True), request.choice)
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+
+
 @app.post("/game/start")
 def start_game():
     return {"game_state": new_game()}
@@ -23,7 +37,7 @@ def start_game():
 def evaluate_turn(request: TurnRequest):
     state = request.game_state.model_copy(deep=True)
     campaign = request.campaign.model_copy(deep=True)
-    if state.winner_id:
+    if state.winner_id or campaign.awaiting_choice or campaign.completed or campaign.failed:
         raise HTTPException(409, "The match has ended")
     events = []
     try:
@@ -59,14 +73,16 @@ def evaluate_turn(request: TurnRequest):
             if ability:
                 events.append(ability)
             search = expectimax if state.active_villain in ["joker", "vader"] else minimax
-            score, move = search(state, 2, True, idx)
+            depth = 1 if campaign.difficulty_modifier < 0.9 else (3 if campaign.difficulty_modifier > 1.2 else 2)
+            score, move = search(state, depth, True, idx)
             move = move or "Draw"
             state = transition(state, idx, move)
             events.append({"actor": state.active_villain, "action": "Draw" if move == "Draw" else "PLAY_CARD", "card": getattr(move, "name", "a card")})
         taunt = TrashTalkEngine.generate_taunt(state.active_villain, getattr(move, "name", "a card"), "invasion" if invaded else "play")
     except ValueError as error:
         raise HTTPException(422, str(error)) from error
-    return {"event": "INVASION_TRIGGERED" if invaded else "STANDARD_TURN",
+    CampaignManager.finish_match(campaign, state)
+    return {"question": CampaignManager.question(campaign) if campaign.awaiting_choice else None, "invasion_risk": CampaignManager.invasion_risk(campaign), "event": "INVASION_TRIGGERED" if invaded else "STANDARD_TURN",
             "action": "Draw" if move == "Draw" else "PLAY_CARD", "recommended_move": move if isinstance(move, str) else move.model_dump(),
             "expected_score": score, "taunt": taunt, "villain": state.active_villain,
             "game_state": state, "campaign": campaign, "events": events, "game_over": state.winner_id is not None}

@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field, model_validator
-from typing import List, Optional, Dict, Any
+from typing import List, Optional, Dict, Any, Literal
 
 class Card(BaseModel):
     id: str
@@ -41,15 +41,27 @@ class GameState(BaseModel):
 
 class MCQChoice(BaseModel):
     question_id: str
-    selected_option: str # "A", "B", "C"
+    selected_option: Literal["A", "B", "C"]
 
 class CampaignState(BaseModel):
     campaign_id: str
-    current_phase: int # 1, 2, or 3
-    game_number_in_phase: int # 1, 2, or 3
-    invasions_occurred: int
-    difficulty_modifier: float = 1.0
-    active_boss_pool: List[str] = ["thanos", "vader", "joker", "voldemort"]
+    current_phase: int = Field(ge=1, le=3)
+    game_number_in_phase: int = Field(ge=1, le=3)
+    invasions_occurred: int = Field(ge=0)
+    difficulty_modifier: float = Field(default=1.0, ge=0.5, le=2.0)
+    active_boss_pool: List[str] = Field(default_factory=lambda: ["thanos", "vader", "joker", "voldemort"])
+    awaiting_choice: bool = False
+    completed: bool = False
+    failed: bool = False
+    wins: int = 0
+    human_start_cards: int = 7
+    villain_extra_cards: int = 0
+    force_invasion: bool = False
+
+
+class CampaignChoice(BaseModel):
+    campaign: CampaignState
+    choice: MCQChoice
 
 class TurnRequest(BaseModel):
     game_state: GameState
