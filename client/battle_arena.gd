@@ -95,6 +95,9 @@ func render_board() -> void:
 		button.add_theme_stylebox_override("normal", card_style(str(card.color)))
 		button.pressed.connect(_on_card_played.bind(card))
 		player_hand.add_child(button)
+	$TopCard.text = str(board.top_card.name)
+	$TopCard.add_theme_stylebox_override("normal", card_style(str(board.top_card.color)))
+	$VillainCount.text = "%s  /  %d CARDS" % [str(board.active_villain).to_upper().replace("_", " "), board.players[1].cards.size()]
 	$Status.text = "Your turn" if board.get("winner_id") == null else "Match ended: " + str(board.winner_id)
 
 func card_style(color_name: String) -> StyleBoxFlat:
