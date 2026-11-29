@@ -9,7 +9,7 @@ Run from the repository root on Windows:
 ```powershell
 .\venv\Scripts\python.exe -m pip install -r requirements-build.txt
 .\venv\Scripts\python.exe tools/fetch_model.py
-.\venv\Scripts\python.exe -m PyInstaller --noconfirm --windowed --onedir --name DirectorsCut --distpath ..\.build-cache\frozen-release --workpath ..\.build-cache\pyinstaller --specpath ..\.build-cache --paths . --collect-submodules uvicorn --collect-submodules app tools/portable_entry.py
+.\venv\Scripts\python.exe -m PyInstaller --noconfirm --windowed --onedir --name DirectorsCut --distpath ..\.build-cache\frozen-game --workpath ..\.build-cache\pyinstaller --specpath ..\.build-cache --paths . --collect-submodules uvicorn --collect-submodules app tools/portable_entry.py
 # Place the official Ollama v0.40.19 Windows amd64 ZIP in ../.build-cache/.
 # Import the Godot project so all portrait resources are ready.
 godot --headless --path client --editor --import --quit

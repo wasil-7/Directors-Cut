@@ -50,10 +50,14 @@ class TrashTalkEngine:
         payload = {"model": os.getenv("OLLAMA_MODEL", "qwen3.5:4b"), "prompt": prompt,
                    "system": "You voice the named villain in Director's Cut. Reply ONLY with a short in-character taunt under 14 words, without emoji or stage directions. Never introduce yourself, announce your card, teach rules, tell the player which card to play, invent a new action, or mention being an AI.",
                    "stream": False, "think": False, "keep_alive": "5m", "options": {"num_predict": 45, "temperature": 0.8}}
-        request = Request(base + "/api/generate", data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"}, method="POST")
+        chat = os.getenv("OLLAMA_CHAT", "0") == "1"
+        if chat:
+            payload["messages"] = [{"role": "system", "content": payload.pop("system")},
+                                   {"role": "user", "content": payload.pop("prompt")}]
+        request = Request(base + ("/api/chat" if chat else "/api/generate"), data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"}, method="POST")
         with urlopen(request, timeout=timeout) as response:
             result = json.loads(response.read(65536))
-        text = result.get("response", "")
+        text = result.get("message", {}).get("content", "") if chat else result.get("response", "")
         if not isinstance(text, str):
             return ""
         text = re.sub(r"<think>.*?</think>", "", text, flags=re.S)

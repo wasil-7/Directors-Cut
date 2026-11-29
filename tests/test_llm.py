@@ -82,3 +82,18 @@ def test_real_http_transport_against_local_endpoint(monkeypatch):
         server.shutdown()
         server.server_close()
         thread.join()
+
+
+def test_portable_chat_messages_preserve_persona_and_parse_content(monkeypatch):
+    enable(monkeypatch)
+    monkeypatch.setenv("OLLAMA_CHAT", "1")
+    mock = MagicMock()
+    mock.return_value.__enter__.return_value.read.return_value = b'{"message":{"role":"assistant","content":"Your courage will not save this hand."}}'
+    monkeypatch.setattr("app.llm_engine.urlopen", mock)
+    assert TrashTalkEngine.generate_taunt("vader", "Red 7") == "Your courage will not save this hand."
+    request = mock.call_args.args[0]
+    data = json.loads(request.data)
+    assert request.full_url.endswith("/api/chat")
+    assert [m["role"] for m in data["messages"]] == ["system", "user"]
+    assert "Vader" in data["messages"][1]["content"]
+    assert "prompt" not in data and "system" not in data

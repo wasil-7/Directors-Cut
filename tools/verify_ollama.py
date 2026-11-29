@@ -31,7 +31,7 @@ with (folder / "logs/persona-check.log").open("w", encoding="utf-8") as log:
                 break
             except OSError:
                 time.sleep(0.1)
-        os.environ.update(OLLAMA_URL=url, OLLAMA_MODEL="qwen3.5:0.8b", OLLAMA_ENABLED="1", OLLAMA_TIMEOUT="15")
+        os.environ.update(OLLAMA_URL=url, OLLAMA_MODEL="qwen3.5:0.8b", OLLAMA_ENABLED="1", OLLAMA_TIMEOUT="15", OLLAMA_CHAT="1")
         for villain in ["vader", "thanos", "joker", "voldemort"]:
             TrashTalkEngine._retry_after = 0
             start = time.monotonic()

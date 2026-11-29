@@ -168,7 +168,7 @@ func process_ai_action(response: Dictionary) -> void:
 		final_revealed = true
 	if response.get("dialogue_id") != null:
 		dialogue_id = str(response.dialogue_id)
-		$ConsoleTitle.text = "DIRECTOR FEED / OLLAMA THINKING"
+		$ConsoleTitle.text = "VILLAIN BANTER / OLLAMA THINKING"
 		$DialogueTimer.start()
 	render_board()
 	if board.get("winner_id") != null:
@@ -473,7 +473,7 @@ func _on_dialogue_received(_result: int, code: int, _headers: PackedStringArray,
 	var data = JSON.parse_string(body.get_string_from_utf8())
 	if data is Dictionary and data.get("id") == dialogue_id and data.get("status") == "ready":
 		log_line("> " + str(data.get("text", "")))
-		$ConsoleTitle.text = "DIRECTOR FEED / LIVE LOCAL AI" if data.get("source") == "ollama" else "DIRECTOR FEED / AI RECONNECTING"
+		$ConsoleTitle.text = "VILLAIN BANTER / LIVE LOCAL AI" if data.get("source") == "ollama" else "VILLAIN BANTER / AI RECONNECTING"
 		dialogue_id = ""
 		$DialogueTimer.stop()
 

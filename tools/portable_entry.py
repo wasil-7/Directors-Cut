@@ -81,7 +81,7 @@ def run_game(smoke=False, status=lambda text: None):
     api_url = f"http://127.0.0.1:{engine_port}"
     env.update(OLLAMA_HOST=f"127.0.0.1:{ollama_port}", OLLAMA_MODELS=str(ROOT / "models"),
                OLLAMA_URL=ollama_url, OLLAMA_MODEL=MODEL, OLLAMA_ENABLED="1", OLLAMA_ASYNC="1", OLLAMA_NOPRUNE="1",
-               OLLAMA_TIMEOUT="15", OLLAMA_CONTEXT_LENGTH="2048", OLLAMA_NUM_PARALLEL="1",
+               OLLAMA_TIMEOUT="15", OLLAMA_CHAT="1", OLLAMA_CONTEXT_LENGTH="2048", OLLAMA_NUM_PARALLEL="1",
                DIRECTORS_CUT_API_URL=api_url, OLLAMA_NO_CLOUD="1")
     model_manifest = ROOT / "models/manifests/registry.ollama.ai/library/qwen3.5/0.8b"
     if not model_manifest.exists():
@@ -94,8 +94,12 @@ def run_game(smoke=False, status=lambda text: None):
             wait_ready(ollama_url + "/api/tags", ai)
             status("Preparing the director's voice. First launch can take a moment...")
             start = time.monotonic()
-            warmup = http_json(ollama_url + "/api/generate", {"model": MODEL, "prompt": "You are a card-game director. Reply with one short welcoming sentence.", "stream": False, "think": False, "keep_alive": "10m", "options": {"num_predict": 24, "num_ctx": 2048}}, timeout=180)
-            if not str(warmup.get("response", "")).strip():
+            warmup = http_json(ollama_url + "/api/chat", {"model": MODEL,
+                "messages": [{"role": "system", "content": "You are the host of Director's Cut, a fictional card game."},
+                             {"role": "user", "content": "Welcome the player in one short sentence. No other information."}],
+                "stream": False, "think": False, "keep_alive": "10m", "options": {"num_predict": 24, "num_ctx": 2048}}, timeout=180)
+            welcome = str(warmup.get("message", {}).get("content", "")).strip()
+            if not welcome:
                 raise RuntimeError("The local AI returned no dialogue. Please check logs/ollama.log.")
             warmup_seconds = round(time.monotonic() - start, 2)
             status("Connecting the game engine...")
@@ -117,7 +121,7 @@ def run_game(smoke=False, status=lambda text: None):
                     time.sleep(0.2)
                 if dialogue.get("source") != "ollama" or not dialogue.get("text"):
                     raise RuntimeError(f"Real generated dialogue check failed: {dialogue}")
-                report = {"model": MODEL, "warmup_seconds": warmup_seconds, "warmup": warmup["response"], "turn_dialogue": dialogue, "api_url": api_url, "offline_model_included": True}
+                report = {"model": MODEL, "warmup_seconds": warmup_seconds, "warmup": welcome, "turn_dialogue": dialogue, "api_url": api_url, "offline_model_included": True}
                 (ROOT / "portable-check.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
             status("Opening Director's Cut...")
             game = [str(ROOT / "runtime/godot/Godot.exe"), "--path", str(ROOT / "client")]

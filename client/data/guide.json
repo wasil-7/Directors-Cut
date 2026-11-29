@@ -4,7 +4,8 @@
     "Click a glowing card that matches the discard COLOR or NUMBER / SYMBOL. A Wild works on any card.",
     "No useful card? DRAW adds one card and passes the turn. Skip, Reverse and +2 let you play again in this duel.",
     "Your HERO POWER is free and usable once per match. It does not end your turn. Hover it for the effect.",
-    "Matches have a short turn limit. At the time cut, the smaller hand wins; equal hands favor you. A loss can be retried without losing earlier wins."
+    "Matches have a short turn limit. At the time cut, the smaller hand wins; equal hands favor you. A loss can be retried without losing earlier wins.",
+    "The enemy console is trash talk, not instructions. Highlighted cards and the rules determine what you can play."
   ],
   "cards": [
     {
