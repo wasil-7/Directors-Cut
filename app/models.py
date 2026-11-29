@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, model_validator
 from typing import List, Optional, Dict, Any
 
 class Card(BaseModel):
@@ -22,6 +22,19 @@ class GameState(BaseModel):
     current_turn: int
     active_villain: Optional[str] = "system_protocol"
     deck: List[Card]
+    discard: List[Card] = Field(default_factory=list)
+    winner_id: Optional[str] = None
+    turn_number: int = 0
+    stalled_turns: int = 0
+
+    @model_validator(mode="after")
+    def valid_board(self):
+        if len(self.players) < 2 or not 1 <= self.current_turn <= len(self.players):
+            raise ValueError("A board needs players and a valid one-based turn")
+        ids = [c.id for p in self.players for c in p.cards] + [c.id for c in self.deck + self.discard] + [self.top_card.id]
+        if len(ids) != len(set(ids)):
+            raise ValueError("Card IDs must be unique across the board")
+        return self
 
 class MCQChoice(BaseModel):
     question_id: str
@@ -34,3 +47,10 @@ class CampaignState(BaseModel):
     invasions_occurred: int
     difficulty_modifier: float = 1.0
     active_boss_pool: List[str] = ["thanos", "vader", "joker", "voldemort"]
+
+class TurnRequest(BaseModel):
+    game_state: GameState
+    campaign: CampaignState
+    action: str = "AI"
+    card_id: Optional[str] = None
+    chosen_color: Optional[str] = None

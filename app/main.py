@@ -1,64 +1,68 @@
-from fastapi import FastAPI
-from app.models import GameState, CampaignState, MCQChoice
+from fastapi import FastAPI, HTTPException
+from app.models import TurnRequest
 from app.campaign import CampaignManager
 from app.ai_engine import minimax, expectimax
 from app.llm_engine import TrashTalkEngine
+from app.rules import new_game, transition
 
 app = FastAPI(title="Director's Cut AI Engine")
 
+
 @app.get("/")
 def root():
-    return {"status": "Engine Operational", "version": "0.1.0-alpha"}
+    return {"status": "Engine Operational", "version": "0.2.0"}
 
-@app.post("/campaign/start")
-def start_campaign():
-    campaign = CampaignState(
-        campaign_id="camp_001",
-        current_phase=1,
-        game_number_in_phase=1,
-        invasions_occurred=0
-    )
-    return {"status": "SUCCESS", "campaign": campaign}
 
-@app.post("/campaign/mcq")
-def process_mcq(choice: MCQChoice, campaign: CampaignState):
-    updated_campaign = CampaignManager.apply_mcq_modifier(campaign, choice.selected_option)
-    return {"status": "MODIFIER_APPLIED", "campaign": updated_campaign}
+@app.post("/game/start")
+def start_game():
+    return {"game_state": new_game()}
+
 
 @app.post("/game/evaluate_turn")
-def evaluate_turn(game_state: GameState, campaign: CampaignState):
-    invaded, villain, difficulty = CampaignManager.check_for_invasion(campaign, game_state)
-    
-    if invaded and game_state.active_villain == "system_protocol":
-        game_state.active_villain = villain
-        taunt = TrashTalkEngine.generate_taunt(villain, "", "invasion")
-        return {
-            "event": "INVASION_TRIGGERED",
-            "villain": villain,
-            "difficulty": difficulty,
-            "taunt": taunt,
-            "game_state": game_state
-        }
-        
-    # If the AI turn logic receives a draw signal (you can add a check here)
-    # The AI engine currently handles 'Draw' via expectimax/minimax
-    # Ensure your engine logic remains:
-    player_idx = game_state.current_turn - 1
-    
-    if game_state.active_villain in ["joker", "vader"]:
-        score, move = expectimax(game_state, depth=3, is_ai_turn=True, player_idx=player_idx)
-    else:
-        score, move = minimax(game_state, depth=3, maximizing=True, player_idx=player_idx)
-        
-    move_payload = move.model_dump() if move != 'Draw' else 'Draw'
-    card_name = move.name if move != 'Draw' else 'a card'
-    
-    taunt = TrashTalkEngine.generate_taunt(game_state.active_villain, card_name, "play")
-
-    return {
-        "event": "STANDARD_TURN",
-        "action": "PLAY_CARD",
-        "expected_score": score,
-        "recommended_move": move_payload,
-        "taunt": taunt
-    }
+def evaluate_turn(request: TurnRequest):
+    state = request.game_state.model_copy(deep=True)
+    campaign = request.campaign.model_copy(deep=True)
+    if state.winner_id:
+        raise HTTPException(409, "The match has ended")
+    events = []
+    try:
+        idx = state.current_turn - 1
+        if request.action != "AI":
+            if state.players[idx].is_ai:
+                raise ValueError("Wait for your turn")
+            if request.action == "Draw":
+                move = "Draw"
+            elif request.action == "PLAY_CARD":
+                move = next((c for c in state.players[idx].cards if c.id == request.card_id), None)
+                if move is None:
+                    raise ValueError("Card is not in your hand")
+            else:
+                raise ValueError("Unknown action")
+            state = transition(state, idx, move, request.chosen_color)
+            events.append({"actor": "You", "action": request.action, "card": getattr(move, "name", "a card")})
+        elif not state.players[idx].is_ai:
+            raise ValueError("The AI cannot play the human turn")
+        invaded = False
+        if not state.winner_id and state.active_villain == "system_protocol":
+            invaded, villain, _ = CampaignManager.check_for_invasion(campaign, state)
+            if invaded:
+                state.active_villain = villain
+                events.append({"actor": villain, "action": "INVASION"})
+        move = "Draw"
+        score = 0
+        for _ in range(128):
+            idx = state.current_turn - 1
+            if state.winner_id or not state.players[idx].is_ai:
+                break
+            search = expectimax if state.active_villain in ["joker", "vader"] else minimax
+            score, move = search(state, 2, True, idx)
+            move = move or "Draw"
+            state = transition(state, idx, move)
+            events.append({"actor": state.active_villain, "action": "Draw" if move == "Draw" else "PLAY_CARD", "card": getattr(move, "name", "a card")})
+        taunt = TrashTalkEngine.generate_taunt(state.active_villain, getattr(move, "name", "a card"), "invasion" if invaded else "play")
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+    return {"event": "INVASION_TRIGGERED" if invaded else "STANDARD_TURN",
+            "action": "Draw" if move == "Draw" else "PLAY_CARD", "recommended_move": move if isinstance(move, str) else move.model_dump(),
+            "expected_score": score, "taunt": taunt, "villain": state.active_villain,
+            "game_state": state, "campaign": campaign, "events": events, "game_over": state.winner_id is not None}
