@@ -1,0 +1,67 @@
+import pytest
+from fastapi.testclient import TestClient
+from app.main import app
+from app.campaign import CampaignManager
+from app.models import MCQChoice
+
+client = TestClient(app)
+
+
+def test_nine_wins_advance_exactly_three_phases():
+    data = CampaignManager.start()
+    campaign = data["campaign"]
+    for match in range(9):
+        board = data["game_state"]
+        assert campaign.current_phase == match // 3 + 1
+        assert campaign.game_number_in_phase == match % 3 + 1
+        board.winner_id = board.players[0].id
+        CampaignManager.finish_match(campaign, board)
+        CampaignManager.finish_match(campaign, board)
+        assert campaign.wins == match + 1
+        if match < 8:
+            question = CampaignManager.question(campaign)
+            data = CampaignManager.advance(campaign, MCQChoice(question_id=question["id"], selected_option="B"))
+    assert campaign.completed and not campaign.awaiting_choice
+    with pytest.raises(ValueError):
+        CampaignManager.advance(campaign, MCQChoice(question_id="old", selected_option="A"))
+
+
+@pytest.mark.parametrize("key", ["A", "B", "C"])
+def test_mcq_endpoint_applies_modifier_and_deals(key):
+    data = client.post("/campaign/start").json()
+    campaign = data["campaign"]
+    campaign["awaiting_choice"] = True
+    response = client.post("/campaign/mcq_choice", json={"campaign": campaign, "choice": {"question_id": "act-1-1", "selected_option": key}})
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["campaign"]["game_number_in_phase"] == 2
+    assert not result["campaign"]["awaiting_choice"]
+    if key == "A":
+        assert len(result["game_state"]["players"][0]["cards"]) == 6
+        assert result["campaign"]["difficulty_modifier"] == 1.15
+    elif key == "B":
+        assert result["campaign"]["difficulty_modifier"] == 0.9
+    else:
+        assert result["campaign"]["force_invasion"]
+        assert len(result["game_state"]["players"][1]["cards"]) == 9
+
+
+def test_reject_out_of_sequence_and_invalid_mcqs():
+    data = client.post("/campaign/start").json()
+    request = {"campaign": data["campaign"], "choice": {"question_id": "act-1-1", "selected_option": "A"}}
+    assert client.post("/campaign/mcq_choice", json=request).status_code == 422
+    request["campaign"]["awaiting_choice"] = True
+    request["choice"]["question_id"] = "old"
+    assert client.post("/campaign/mcq_choice", json=request).status_code == 422
+    request["choice"]["selected_option"] = "D"
+    assert client.post("/campaign/mcq_choice", json=request).status_code == 422
+
+
+def test_final_boss_guaranteed_and_losses_end_campaign():
+    data = CampaignManager.start()
+    campaign, board = data["campaign"], data["game_state"]
+    campaign.current_phase = campaign.game_number_in_phase = 3
+    assert CampaignManager.check_for_invasion(campaign, board)[:2] == (True, "voldemort")
+    board.winner_id = "ai"
+    CampaignManager.finish_match(campaign, board)
+    assert campaign.failed and not campaign.awaiting_choice
