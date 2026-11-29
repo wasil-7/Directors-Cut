@@ -15,7 +15,7 @@ GODOT = Path.home() / "Downloads/Godot_v4.7.1-stable_win64.exe/Godot_v4.7.1-stab
 
 
 def assemble():
-    frozen = CACHE / "frozen-v2/DirectorsCut"
+    frozen = CACHE / "frozen-release/DirectorsCut"
     if not (frozen / "DirectorsCut.exe").exists():
         raise RuntimeError("Build the frozen launcher first; see PORTABLE_BUILD.md")
     shutil.copytree(frozen, OUT, dirs_exist_ok=True)

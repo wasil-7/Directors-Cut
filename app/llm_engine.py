@@ -7,10 +7,10 @@ from urllib.request import Request, urlopen
 
 class TrashTalkEngine:
     PROMPT_TEMPLATES = {
-        "vader": "You are Darth Vader playing a card game. You just played {card}. Give a short, menacing 1-sentence taunt.",
-        "thanos": "You are Thanos. You just played {card}. Give a short, inevitable 1-sentence taunt about balance.",
-        "joker": "You are The Joker. You just played {card}. Give a short, chaotic and unhinged 1-sentence taunt.",
-        "voldemort": "You are Lord Voldemort. You just played {card}. Give a short, arrogant 1-sentence taunt."
+        "vader": "Voice Darth Vader: cold, clipped, imperious. Use power or defiance imagery. Example tone: Your courage will not save this hand. Recent card: {card}. Taunt the rival directly.",
+        "thanos": "Voice Thanos: calm certainty about fate and balance. Example tone: Even your best hand bends to fate. Recent card: {card}. Taunt the rival directly.",
+        "joker": "Voice the Joker: playful, chaotic teasing. Example tone: Nice cards. Did they come with a punchline? Recent card: {card}. Taunt the rival directly.",
+        "voldemort": "Voice Lord Voldemort: arrogant, chilling, obsessed with power. Example tone: Your little tricks cannot shield you forever. Recent card: {card}. Taunt the rival directly."
     }
 
     FALLBACK_TAUNTS = {
@@ -48,6 +48,7 @@ class TrashTalkEngine:
         timeout = min(15.0, max(0.1, float(os.getenv("OLLAMA_TIMEOUT", "1.5"))))
         base = os.getenv("OLLAMA_URL", "http://localhost:11434").rstrip("/")
         payload = {"model": os.getenv("OLLAMA_MODEL", "qwen3.5:4b"), "prompt": prompt,
+                   "system": "You voice the named villain in Director's Cut. Reply ONLY with a short in-character taunt under 14 words, without emoji or stage directions. Never introduce yourself, announce your card, teach rules, tell the player which card to play, invent a new action, or mention being an AI.",
                    "stream": False, "think": False, "keep_alive": "5m", "options": {"num_predict": 45, "temperature": 0.8}}
         request = Request(base + "/api/generate", data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"}, method="POST")
         with urlopen(request, timeout=timeout) as response:

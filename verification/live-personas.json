@@ -1,0 +1,22 @@
+{
+  "vader": {
+    "text": "I will silence your rebellion and crush your hand.",
+    "seconds": 4.94,
+    "source": "ollama"
+  },
+  "thanos": {
+    "text": "I'm Thanos, never mind the cards!",
+    "seconds": 1.65,
+    "source": "ollama"
+  },
+  "joker": {
+    "text": "Nice red 7? Your rival's punchline is already in the deck!",
+    "seconds": 1.87,
+    "source": "ollama"
+  },
+  "voldemort": {
+    "text": "You can't shield from what you have got.",
+    "seconds": 1.66,
+    "source": "ollama"
+  }
+}

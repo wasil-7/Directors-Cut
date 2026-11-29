@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import queue
 import socket
+import stat
 import subprocess
 import sys
 import threading
@@ -63,6 +64,14 @@ def wait_ready(url, process, seconds=40):
     raise RuntimeError("A game component did not become ready. Please check the logs folder.")
 
 
+def prepare_model_store(folder):
+    # Windows extracted folders may carry a read-only flag that breaks Ollama cleanup.
+    root = folder.resolve()
+    for path in [root, *root.rglob("*")]:
+        if path.is_dir() and path.resolve().is_relative_to(root):
+            path.chmod(stat.S_IREAD | stat.S_IWRITE | stat.S_IEXEC)
+
+
 def run_game(smoke=False, status=lambda text: None):
     logs = ROOT / "logs"
     logs.mkdir(exist_ok=True)
@@ -71,12 +80,13 @@ def run_game(smoke=False, status=lambda text: None):
     ollama_url = f"http://127.0.0.1:{ollama_port}"
     api_url = f"http://127.0.0.1:{engine_port}"
     env.update(OLLAMA_HOST=f"127.0.0.1:{ollama_port}", OLLAMA_MODELS=str(ROOT / "models"),
-               OLLAMA_URL=ollama_url, OLLAMA_MODEL=MODEL, OLLAMA_ENABLED="1", OLLAMA_ASYNC="1",
+               OLLAMA_URL=ollama_url, OLLAMA_MODEL=MODEL, OLLAMA_ENABLED="1", OLLAMA_ASYNC="1", OLLAMA_NOPRUNE="1",
                OLLAMA_TIMEOUT="15", OLLAMA_CONTEXT_LENGTH="2048", OLLAMA_NUM_PARALLEL="1",
                DIRECTORS_CUT_API_URL=api_url, OLLAMA_NO_CLOUD="1")
     model_manifest = ROOT / "models/manifests/registry.ollama.ai/library/qwen3.5/0.8b"
     if not model_manifest.exists():
         raise RuntimeError("The model files are missing. Extract the complete ZIP before playing.")
+    prepare_model_store(ROOT / "models")
     try:
         with (logs / "ollama.log").open("a", encoding="utf-8") as ai_log, (logs / "engine.log").open("a", encoding="utf-8") as engine_log, (logs / "client.log").open("a", encoding="utf-8") as client_log:
             status("Starting your included local AI...")
