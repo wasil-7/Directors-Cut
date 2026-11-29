@@ -439,6 +439,8 @@ func build_menu() -> void:
 	menu.add_child(rules)
 	var resume := Button.new()
 	resume.text = "RETURN TO MATCH"
+	resume.visible = not board.is_empty()
+	menu.visibility_changed.connect(func(): resume.visible = not board.is_empty())
 	resume.position = Vector2(710, 900)
 	resume.size = Vector2(450, 80)
 	resume.pressed.connect(func():

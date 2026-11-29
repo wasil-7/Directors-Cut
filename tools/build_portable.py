@@ -36,6 +36,11 @@ def assemble():
             with archive.open(info) as source, destination.open("wb") as output:
                 shutil.copyfileobj(source, output)
     shutil.copytree(CACHE / "models", OUT / "models", dirs_exist_ok=True)
+    shutil.copytree(CACHE / "licenses", OUT / "licenses", dirs_exist_ok=True)
+    manifest = json.loads((CACHE / "models/manifests/registry.ollama.ai/library/qwen3.5/0.8b").read_text())
+    for layer in manifest["layers"]:
+        if layer["mediaType"].endswith("license"):
+            shutil.copy2(CACHE / "models/blobs" / layer["digest"].replace(":", "-"), OUT / "licenses/QWEN_LICENSE.txt")
     # Include Godot's imported resource cache so first launch requires no editor import.
     shutil.copytree(ROOT / "client", OUT / "client", dirs_exist_ok=True,
                     ignore=shutil.ignore_patterns("editor", "shader_cache"))
