@@ -1,5 +1,9 @@
 import random
 import os
+import json
+import re
+import time
+from urllib.request import Request, urlopen
 
 class TrashTalkEngine:
     PROMPT_TEMPLATES = {
@@ -16,23 +20,38 @@ class TrashTalkEngine:
         "voldemort": ["There is no good and evil. Only power, and those too weak to seek it.", "Avada Kedavra!"]
     }
 
-    @staticmethod
-    def generate_taunt(villain_id: str, card_played: str, event_type: str = "play") -> str:
-        api_key = os.getenv("LLM_API_KEY")
-        
-        if event_type == "invasion":
-            return TrashTalkEngine._get_invasion_quote(villain_id)
-
-        if not api_key:
-            return random.choice(TrashTalkEngine.FALLBACK_TAUNTS.get(villain_id, ["..."]))
-
-        prompt = TrashTalkEngine.PROMPT_TEMPLATES.get(villain_id, "").format(card=card_played)
-        return TrashTalkEngine._call_llm_api(prompt, api_key)
+    _retry_after = 0.0
 
     @staticmethod
-    def _call_llm_api(prompt: str, api_key: str) -> str:
-        # Integration point for google-generativeai or openai client
-        pass
+    def generate_taunt(villain_id: str, card_played: str, event_type: str = "play", context=None) -> str:
+        fallback = TrashTalkEngine._get_invasion_quote(villain_id) if event_type == "invasion" else random.choice(TrashTalkEngine.FALLBACK_TAUNTS.get(villain_id, ["The system is watching your next move."]))
+        if os.getenv("OLLAMA_ENABLED", "1").lower() in ["0", "false", "no"] or time.monotonic() < TrashTalkEngine._retry_after:
+            return fallback
+        template = TrashTalkEngine.PROMPT_TEMPLATES.get(villain_id, "You are a calculating card-game director. You played {card}. Give a short taunt.")
+        prompt = template.format(card=card_played) + f" Event: {event_type}. Reply with only one short sentence, under 30 words."
+        try:
+            text = TrashTalkEngine._call_llm_api(prompt)
+            if text:
+                return text
+        except (OSError, ValueError, TypeError, AttributeError):
+            pass
+        TrashTalkEngine._retry_after = time.monotonic() + 30
+        return fallback
+
+    @staticmethod
+    def _call_llm_api(prompt: str) -> str:
+        timeout = min(5.0, max(0.1, float(os.getenv("OLLAMA_TIMEOUT", "1.5"))))
+        base = os.getenv("OLLAMA_URL", "http://localhost:11434").rstrip("/")
+        payload = {"model": os.getenv("OLLAMA_MODEL", "qwen3.5:4b"), "prompt": prompt,
+                   "stream": False, "think": False, "keep_alive": "5m", "options": {"num_predict": 70, "temperature": 0.8}}
+        request = Request(base + "/api/generate", data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"}, method="POST")
+        with urlopen(request, timeout=timeout) as response:
+            result = json.loads(response.read(65536))
+        text = result.get("response", "")
+        if not isinstance(text, str):
+            return ""
+        text = re.sub(r"<think>.*?</think>", "", text, flags=re.S)
+        return " ".join(text.split()).strip('"')[:240]
 
     @staticmethod
     def _get_invasion_quote(villain_id: str) -> str:
