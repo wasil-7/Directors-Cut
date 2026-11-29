@@ -37,3 +37,4 @@ environment/defaults/default_clear_color=Color(0.09, 0.09, 0.09, 1)
 [autoload]
 GameConfig="*res://autoload/game_config.gd"
 GameSession="*res://autoload/game_session.gd"
+GlobalOverlay="*res://autoload/global_overlay.gd"
