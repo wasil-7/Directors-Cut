@@ -3,6 +3,7 @@ import argparse
 import importlib.util
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -98,6 +99,11 @@ def main():
         command = [godot, "--path", str(ROOT / "client")]
         if args.smoke:
             command += ["--headless", "--script", "res://tests/runtime_smoke.gd"]
+        if args.smoke:
+            result = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
+            output = result.stdout + result.stderr
+            print(output, end="")
+            return result.returncode or (1 if re.search(r"(?m)^(?:ERROR:|WARNING:|SCRIPT ERROR:)", output) else 0)
         return subprocess.call(command, cwd=ROOT, env=env)
     finally:
         if backend and backend.poll() is None:
