@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Director's Cut"
-run/main_scene="res://battle_arena.tscn"
+run/main_scene="res://main_menu.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
 config/icon="res://icon.svg"
 
