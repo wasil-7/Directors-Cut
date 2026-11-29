@@ -302,6 +302,11 @@ func _on_mcq_chosen(key: StringName) -> void:
 
 
 func apply_theme() -> void:
+	var terminal_font := SystemFont.new()
+	terminal_font.font_names = PackedStringArray(["Cascadia Code", "Consolas", "Courier New"])
+	console_log.add_theme_font_override("normal_font", terminal_font)
+	$CampaignHUD.add_theme_font_override("font", terminal_font)
+	$TurnBudget.add_theme_font_override("font", terminal_font)
 	var arena_theme := Theme.new()
 	arena_theme.default_font_size = 22
 	for state_name in ["normal", "hover", "pressed", "focus", "disabled"]:
