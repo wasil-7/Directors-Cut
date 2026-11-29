@@ -63,7 +63,7 @@ def evaluate_turn(request: TurnRequest):
             if invaded:
                 state.active_villain = villain
                 events.append({"actor": villain, "action": "INVASION"})
-        move = "Draw"
+        move = None
         score = 0
         for _ in range(128):
             idx = state.current_turn - 1
@@ -88,6 +88,6 @@ def evaluate_turn(request: TurnRequest):
         raise HTTPException(422, str(error)) from error
     CampaignManager.finish_match(campaign, state)
     return {"question": CampaignManager.question(campaign) if campaign.awaiting_choice else None, "invasion_risk": CampaignManager.invasion_risk(campaign), "event": "INVASION_TRIGGERED" if invaded else "STANDARD_TURN",
-            "action": "Draw" if move == "Draw" else "PLAY_CARD", "recommended_move": move if isinstance(move, str) else move.model_dump(),
+            "action": "MATCH_OVER" if state.winner_id else ("WAIT" if move is None else ("Draw" if move == "Draw" else "PLAY_CARD")), "recommended_move": move.model_dump() if hasattr(move, "model_dump") else move,
             "expected_score": score, "taunt": taunt, "villain": state.active_villain,
             "game_state": state, "campaign": campaign, "events": events, "game_over": state.winner_id is not None}

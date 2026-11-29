@@ -62,6 +62,10 @@ def main():
     if not all(importlib.util.find_spec(name) for name in ["fastapi", "uvicorn"]):
         subprocess.check_call([str(runtime), "-m", "pip", "install", "-r", str(ROOT / "requirements.txt")])
     godot = None if args.backend_only else godot_binary()
+    if args.smoke and godot and os.name == "nt":
+        console = Path(godot).with_name(Path(godot).stem + "_console.exe")
+        if console.exists():
+            godot = str(console)
     if args.check:
         print(f"Python: {runtime}\nGodot: {godot or 'backend only'}\nProject: {ROOT / 'client'}")
         return 0

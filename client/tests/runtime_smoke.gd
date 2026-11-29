@@ -74,5 +74,5 @@ func run() -> void:
 	check(not arena.busy and arena.board == before, "Transport failure must preserve state and unlock")
 	print("GODOT RUNTIME CHECKS COMPLETE: ", failures, " failures")
 	arena.queue_free()
-	await process_frame
+	await create_timer(0.1).timeout
 	quit(1 if failures else 0)

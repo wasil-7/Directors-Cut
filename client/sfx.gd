@@ -35,3 +35,9 @@ func play(event: String) -> void:
 	voice_index += 1
 	voice.stream = sounds[event]
 	voice.play()
+
+func _exit_tree() -> void:
+	for voice in voices:
+		voice.stop()
+		voice.stream = null
+	sounds.clear()

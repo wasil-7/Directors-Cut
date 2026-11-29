@@ -73,7 +73,7 @@ def transition(state, player_idx, move, chosen_color=None):
         board.stalled_turns = 0
         if not player.cards:
             board.winner_id = player.id
-        elif card.value in ["Skip", "Jump Cut", "Stasis Hold"]:
+        elif card.value in ["Skip", "Hold", "Jump Cut", "Stasis Hold"]:
             steps = 2
         elif card.value == "Reverse":
             board.direction *= -1

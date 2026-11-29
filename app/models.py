@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field, model_validator
-from typing import List, Optional, Dict, Any, Literal
+from typing import List, Optional, Literal
 
 class Card(BaseModel):
     id: str
@@ -24,16 +24,20 @@ class GameState(BaseModel):
     deck: List[Card]
     discard: List[Card] = Field(default_factory=list)
     winner_id: Optional[str] = None
-    turn_number: int = 0
-    stalled_turns: int = 0
-    direction: int = 1
-    active_color: Optional[str] = None
+    turn_number: int = Field(default=0, ge=0)
+    stalled_turns: int = Field(default=0, ge=0)
+    direction: Literal[-1, 1] = 1
+    active_color: Optional[Literal["Red", "Blue", "Green", "Yellow"]] = None
     last_ability_turn: int = -6
 
     @model_validator(mode="after")
     def valid_board(self):
         if len(self.players) < 2 or not 1 <= self.current_turn <= len(self.players):
             raise ValueError("A board needs players and a valid one-based turn")
+        if len({p.id for p in self.players}) != len(self.players):
+            raise ValueError("Player IDs must be unique")
+        if self.winner_id and self.winner_id not in [p.id for p in self.players] + ["draw"]:
+            raise ValueError("Winner must belong to this match")
         ids = [c.id for p in self.players for c in p.cards] + [c.id for c in self.deck + self.discard] + [self.top_card.id]
         if len(ids) != len(set(ids)):
             raise ValueError("Card IDs must be unique across the board")
@@ -53,9 +57,9 @@ class CampaignState(BaseModel):
     awaiting_choice: bool = False
     completed: bool = False
     failed: bool = False
-    wins: int = 0
-    human_start_cards: int = 7
-    villain_extra_cards: int = 0
+    wins: int = Field(default=0, ge=0, le=9)
+    human_start_cards: int = Field(default=7, ge=4, le=7)
+    villain_extra_cards: int = Field(default=0, ge=0, le=6)
     force_invasion: bool = False
 
 
@@ -66,6 +70,6 @@ class CampaignChoice(BaseModel):
 class TurnRequest(BaseModel):
     game_state: GameState
     campaign: CampaignState
-    action: str = "AI"
+    action: Literal["AI", "Draw", "PLAY_CARD"] = "AI"
     card_id: Optional[str] = None
     chosen_color: Optional[str] = None
