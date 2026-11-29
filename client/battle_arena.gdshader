@@ -20,5 +20,7 @@ void fragment() {
     float g = texture(SCREEN_TEXTURE, uv + vec2(shake, 0.0)).g;
     float b = texture(SCREEN_TEXTURE, uv + vec2(shake - (0.01 * glitch_intensity), 0.0)).b;
     
-    COLOR = vec4(r, g, b, 1.0);
+    float scanline = 1.0 - 0.025 * (0.5 + 0.5 * sin(FRAGCOORD.y * 3.14159));
+    float vignette = 1.0 - 0.22 * pow(length((uv - 0.5) * 1.3), 1.7);
+    COLOR = vec4(vec3(r, g, b) * scanline * vignette, 1.0);
 }

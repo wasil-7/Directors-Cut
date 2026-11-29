@@ -1,0 +1,53 @@
+[
+  {
+    "id": "batman",
+    "name": "Batman",
+    "url": "https://cdn.jsdelivr.net/gh/akabab/superhero-api@0.3.0/api/images/lg/70-batman.jpg",
+    "source": "Superhero API / SuperHero Database character imagery"
+  },
+  {
+    "id": "vader",
+    "name": "Darth Vader",
+    "url": "https://cdn.jsdelivr.net/gh/akabab/superhero-api@0.3.0/api/images/lg/208-darth-vader.jpg",
+    "source": "Superhero API / SuperHero Database character imagery"
+  },
+  {
+    "id": "harry",
+    "name": "Harry Potter",
+    "url": "https://cdn.jsdelivr.net/gh/akabab/superhero-api@0.3.0/api/images/lg/310-harry-potter.jpg",
+    "source": "Superhero API / SuperHero Database character imagery"
+  },
+  {
+    "id": "iron_man",
+    "name": "Iron Man",
+    "url": "https://cdn.jsdelivr.net/gh/akabab/superhero-api@0.3.0/api/images/lg/346-iron-man.jpg",
+    "source": "Superhero API / SuperHero Database character imagery"
+  },
+  {
+    "id": "joker",
+    "name": "Joker",
+    "url": "https://cdn.jsdelivr.net/gh/akabab/superhero-api@0.3.0/api/images/lg/370-joker.jpg",
+    "source": "Superhero API / SuperHero Database character imagery"
+  },
+  {
+    "id": "luke",
+    "name": "Luke Skywalker",
+    "url": "https://cdn.jsdelivr.net/gh/akabab/superhero-api@0.3.0/api/images/lg/418-luke-skywalker.jpg",
+    "source": "Superhero API / SuperHero Database character imagery"
+  },
+  {
+    "id": "thanos",
+    "name": "Thanos",
+    "url": "https://cdn.jsdelivr.net/gh/akabab/superhero-api@0.3.0/api/images/lg/655-thanos.jpg",
+    "source": "Superhero API / SuperHero Database character imagery"
+  },
+  {
+    "id": "voldemort",
+    "name": "Lord Voldemort",
+    "url": "https://commons.wikimedia.org/wiki/File:Lord_Voldemort.jpg",
+    "author": "Mademoiselle Ortie / Elodie Tihange",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "changes": "JPEG converted to PNG; displayed cropped to portrait frame."
+  }
+]

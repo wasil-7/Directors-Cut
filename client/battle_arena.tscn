@@ -1,165 +1,291 @@
-[gd_scene load_steps=5 format=3]
-
+[gd_scene load_steps=8 format=3]
 [ext_resource type="Script" path="res://battle_arena.gd" id="1"]
 [ext_resource type="Shader" path="res://battle_arena.gdshader" id="2"]
 [ext_resource type="Script" path="res://portrait.gd" id="3"]
+[ext_resource type="Script" path="res://arena_backdrop.gd" id="4"]
+[ext_resource type="Shader" path="res://aura.gdshader" id="5"]
 [sub_resource type="ShaderMaterial" id="Glitch"]
 shader = ExtResource("2")
 shader_parameter/glitch_intensity = 0.0
-
+[sub_resource type="ShaderMaterial" id="Aura"]
+shader = ExtResource("5")
 [node name="BattleArena" type="Control"]
-layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("1")
-
 [node name="Background" type="ColorRect" parent="."]
-layout_mode = 1
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-color = Color(0.09, 0.09, 0.09, 1)
+color = Color(0.07, 0.07, 0.08, 1)
+[node name="Tabletop" type="Control" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("4")
 
 [node name="Title" type="Label" parent="."]
-offset_left = 60.0
-offset_top = 40.0
-offset_right = 1000.0
-offset_bottom = 100.0
-text = "DIRECTOR'S CUT  /  ADVERSARIAL CARD ARENA"
-theme_override_colors/font_color = Color(0.28, 0.9, 0.67, 1)
-theme_override_font_sizes/font_size = 32
+offset_left = 64.0
+offset_top = 32.0
+offset_right = 1164.0
+offset_bottom = 98.0
+text = "DIRECTOR'S CUT"
+theme_override_font_sizes/font_size = 46
+theme_override_colors/font_color = Color(0.9254901960784314, 0.9686274509803922, 0.9803921568627451, 1)
 
-[node name="Status" type="Label" parent="."]
-offset_left = 60.0
-offset_top = 140.0
-offset_right = 1400.0
-offset_bottom = 200.0
-text = "Connecting to the engine..."
-theme_override_font_sizes/font_size = 24
+[node name="Subtitle" type="Label" parent="."]
+offset_left = 68.0
+offset_top = 101.0
+offset_right = 1248.0
+offset_bottom = 136.0
+text = "AN ADVERSARIAL CARD STORY / YOUR HAND. YOUR FINAL CUT."
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.3333333333333333, 0.5058823529411764, 0.5607843137254902, 1)
+
+[node name="PhasePanel" type="Panel" parent="."]
+offset_left = 64.0
+offset_top = 156.0
+offset_right = 1856.0
+offset_bottom = 222.0
+mouse_filter = 2
 
 [node name="CampaignHUD" type="Label" parent="."]
-offset_left = 60.0
-offset_top = 210.0
-offset_right = 1800.0
-offset_bottom = 260.0
-theme_override_font_sizes/font_size = 20
+offset_left = 88.0
+offset_top = 169.0
+offset_right = 1338.0
+offset_bottom = 214.0
+text = "PHASE 01 / FIRST CONTACT"
+theme_override_font_sizes/font_size = 23
+theme_override_colors/font_color = Color(0.0, 0.8980392156862745, 1.0, 1)
 
-[node name="VillainCount" type="Label" parent="."]
-offset_left = 1160.0
-offset_top = 230.0
-offset_right = 1850.0
-offset_bottom = 290.0
+[node name="TurnBudget" type="Label" parent="."]
+offset_left = 1440.0
+offset_top = 171.0
+offset_right = 1830.0
+offset_bottom = 211.0
+text = ""
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(0.6823529411764706, 0.7686274509803922, 0.8117647058823529, 1)
+
+[node name="Status" type="Label" parent="."]
+offset_left = 420.0
+offset_top = 264.0
+offset_right = 1310.0
+offset_bottom = 309.0
+text = "Pick your hero to begin."
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(0.8941176470588236, 0.9490196078431372, 0.9607843137254902, 1)
+
+[node name="FieldLabel" type="Label" parent="."]
+offset_left = 530.0
+offset_top = 315.0
+offset_right = 1320.0
+offset_bottom = 345.0
+text = "LIVE TABLE / MATCH COLOR OR SYMBOL"
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.3333333333333333, 0.5058823529411764, 0.5607843137254902, 1)
+
+[node name="DrawShadow" type="Panel" parent="."]
+offset_left = 545.0
+offset_top = 386.0
+offset_right = 729.0
+offset_bottom = 628.0
+mouse_filter = 2
+rotation = -0.035
+
+[node name="DrawPile" type="Button" parent="."]
+offset_left = 530.0
+offset_top = 370.0
+offset_right = 714.0
+offset_bottom = 612.0
+text = "DRAW\n\n+1 CARD"
 theme_override_font_sizes/font_size = 28
 
-[node name="TrashTalkConsole" type="RichTextLabel" parent="."]
-offset_left = 1160.0
-offset_top = 435.0
-offset_right = 1850.0
-offset_bottom = 740.0
-text = "[SYSTEM] Engine link initialized.\n"
-theme_override_colors/default_color = Color(0.28, 0.9, 0.67, 1)
-theme_override_font_sizes/normal_font_size = 22
-scroll_following = true
-
-[node name="VillainPortrait" type="Control" parent="."]
+[node name="TopCard" type="Button" parent="."]
+offset_left = 865.0
+offset_top = 370.0
+offset_right = 1049.0
+offset_bottom = 612.0
+text = "DISCARD"
 mouse_filter = 2
-offset_left = 1350.0
-offset_top = 285.0
-offset_right = 1530.0
-offset_bottom = 425.0
-script = ExtResource("3")
+focus_mode = 0
+theme_override_font_sizes/font_size = 28
+
+[node name="Help" type="Label" parent="."]
+offset_left = 480.0
+offset_top = 654.0
+offset_right = 1320.0
+offset_bottom = 689.0
+text = "Glowing cards are playable. Drawing passes your turn."
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.5294117647058824, 0.6509803921568628, 0.7098039215686275, 1)
+
+[node name="ComboHint" type="Label" parent="."]
+offset_left = 480.0
+offset_top = 690.0
+offset_right = 1330.0
+offset_bottom = 725.0
+text = "Skip / Reverse / +2: play again. Wild: choose a color."
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.3333333333333333, 0.5058823529411764, 0.5607843137254902, 1)
+
+[node name="HeroFrame" type="Panel" parent="."]
+offset_left = 64.0
+offset_top = 264.0
+offset_right = 344.0
+offset_bottom = 630.0
+mouse_filter = 2
 
 [node name="HeroPortrait" type="Control" parent="."]
+offset_left = 73.0
+offset_top = 273.0
+offset_right = 335.0
+offset_bottom = 585.0
 mouse_filter = 2
-offset_left = 70.0
-offset_top = 435.0
-offset_right = 280.0
-offset_bottom = 665.0
 script = ExtResource("3")
 heroic = true
 
 [node name="HeroLabel" type="Label" parent="."]
-offset_left = 85.0
-offset_top = 680.0
-offset_right = 300.0
-offset_bottom = 720.0
-text = "YOU / IRON MAN"
-theme_override_colors/font_color = Color(0.28, 0.9, 0.67, 1)
+offset_left = 84.0
+offset_top = 587.0
+offset_right = 334.0
+offset_bottom = 622.0
+text = "IRON MAN"
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.0, 0.8980392156862745, 1.0, 1)
 
-[node name="HandLabel" type="Label" parent="."]
-offset_left = 60.0
-offset_top = 765.0
-offset_right = 1500.0
-offset_bottom = 810.0
-text = "YOUR HAND"
-theme_override_colors/font_color = Color(0.28, 0.9, 0.67, 1)
-
-[node name="Help" type="Label" parent="."]
-offset_left = 390.0
-offset_top = 645.0
-offset_right = 1120.0
-offset_bottom = 730.0
-text = "Match color or value. Wilds choose a color.\nSkip / Reverse / +2 keep your turn in this duel.\nDrawing ends your turn. Empty your hand to win."
+[node name="HeroPower" type="Button" parent="."]
+offset_left = 64.0
+offset_top = 658.0
+offset_right = 344.0
+offset_bottom = 748.0
+text = "HERO POWER\nJARVIS OVERRIDE"
 theme_override_font_sizes/font_size = 19
-theme_override_colors/font_color = Color(0.6, 0.68, 0.72, 1)
 
-[node name="HandScroll" type="ScrollContainer" parent="."]
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 60.0
-offset_top = -240.0
-offset_right = -60.0
-offset_bottom = -30.0
-vertical_scroll_mode = 0
-
-[node name="PlayerHand" type="HBoxContainer" parent="HandScroll"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="DrawPile" type="Button" parent="."]
-offset_left = 390.0
-offset_top = 350.0
-offset_right = 580.0
-offset_bottom = 610.0
-text = "DRAW\n+1 CARD"
-theme_override_font_sizes/font_size = 26
-
-[node name="TopCard" type="Button" parent="."]
-mouse_filter = 2
-focus_mode = 0
-offset_left = 680.0
-offset_top = 350.0
-offset_right = 870.0
-offset_bottom = 610.0
-text = "DISCARD"
-theme_override_font_sizes/font_size = 26
-
-[node name="Mute" type="Button" parent="."]
-offset_left = 1360.0
-offset_top = 55.0
-offset_right = 1570.0
-offset_bottom = 110.0
-text = "SOUND ON"
-
-[node name="Restart" type="Button" parent="."]
-offset_left = 1600.0
-offset_top = 55.0
-offset_right = 1850.0
-offset_bottom = 110.0
-text = "NEW CAMPAIGN"
+[node name="PowerHint" type="Label" parent="."]
+offset_left = 64.0
+offset_top = 760.0
+offset_right = 344.0
+offset_bottom = 825.0
+text = "Once per match. Free action."
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.5294117647058824, 0.6509803921568628, 0.7098039215686275, 1)
 
 [node name="Continue" type="Button" parent="."]
+offset_left = 64.0
+offset_top = 858.0
+offset_right = 344.0
+offset_bottom = 918.0
+text = "CONTINUE"
 visible = false
-offset_left = 60.0
-offset_top = 300.0
-offset_right = 300.0
-offset_bottom = 355.0
-text = "CONTINUE / RESTART"
+
+[node name="VillainFrame" type="Panel" parent="."]
+offset_left = 1390.0
+offset_top = 264.0
+offset_right = 1856.0
+offset_bottom = 624.0
+mouse_filter = 2
+
+[node name="VillainSilhouette" type="Control" parent="."]
+offset_left = 1400.0
+offset_top = 274.0
+offset_right = 1846.0
+offset_bottom = 574.0
+mouse_filter = 2
+script = ExtResource("3")
+
+[node name="VillainAura" type="ColorRect" parent="."]
+offset_left = 1390.0
+offset_top = 264.0
+offset_right = 1856.0
+offset_bottom = 624.0
+mouse_filter = 2
+material = SubResource("Aura")
+
+[node name="VillainCount" type="Label" parent="."]
+offset_left = 1412.0
+offset_top = 579.0
+offset_right = 1832.0
+offset_bottom = 614.0
+text = "SYSTEM PROTOCOL"
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.0, 0.8980392156862745, 1.0, 1)
+
+[node name="ConsolePanel" type="Panel" parent="."]
+offset_left = 1390.0
+offset_top = 654.0
+offset_right = 1856.0
+offset_bottom = 1021.0
+mouse_filter = 2
+
+[node name="ConsoleTitle" type="Label" parent="."]
+offset_left = 1414.0
+offset_top = 669.0
+offset_right = 1834.0
+offset_bottom = 704.0
+text = "DIRECTOR FEED / LOCAL AI"
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.0, 1.0, 0.4, 1)
+
+[node name="TrashTalkConsole" type="RichTextLabel" parent="."]
+offset_left = 1414.0
+offset_top = 718.0
+offset_right = 1834.0
+offset_bottom = 998.0
+text = "Welcome to the cutting room.\n"
+theme_override_colors/default_color = Color(0.0, 1.0, 0.4, 1)
+theme_override_font_sizes/normal_font_size = 21
+scroll_following = true
+
+[node name="HandLabel" type="Label" parent="."]
+offset_left = 420.0
+offset_top = 755.0
+offset_right = 1320.0
+offset_bottom = 790.0
+text = "YOUR HAND"
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.0, 0.8980392156862745, 1.0, 1)
+
+[node name="HandScroll" type="ScrollContainer" parent="."]
+offset_left = 380.0
+offset_top = 800.0
+offset_right = 1340.0
+offset_bottom = 1060.0
+vertical_scroll_mode = 0
+
+[node name="PlayerHand" type="Control" parent="HandScroll"]
+layout_mode = 2
+custom_minimum_size = Vector2(960, 250)
+
+[node name="Rules" type="Button" parent="."]
+offset_left = 1280.0
+offset_top = 55.0
+offset_right = 1490.0
+offset_bottom = 105.0
+text = "HOW TO PLAY"
+theme_override_font_sizes/font_size = 18
+
+[node name="Mute" type="Button" parent="."]
+offset_left = 1506.0
+offset_top = 55.0
+offset_right = 1670.0
+offset_bottom = 105.0
+text = "SOUND ON"
+theme_override_font_sizes/font_size = 18
+
+[node name="Restart" type="Button" parent="."]
+offset_left = 1686.0
+offset_top = 55.0
+offset_right = 1856.0
+offset_bottom = 105.0
+text = "MENU"
+theme_override_font_sizes/font_size = 18
 
 [node name="HTTPRequest" type="HTTPRequest" parent="."]
-
+[node name="DialogueRequest" type="HTTPRequest" parent="."]
+[node name="DialogueTimer" type="Timer" parent="."]
+wait_time = 0.6
 [node name="VFXLayer" type="CanvasLayer" parent="."]
 layer = 10
 [node name="GlitchOverlay" type="ColorRect" parent="VFXLayer"]
@@ -167,5 +293,4 @@ material = SubResource("Glitch")
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-
 [connection signal="pressed" from="DrawPile" to="." method="_on_draw_pile_pressed"]

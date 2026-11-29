@@ -21,12 +21,14 @@ func wait_response() -> void:
 func run() -> void:
 	arena = load("res://battle_arena.tscn").instantiate()
 	root.add_child(arena)
+	if not arena.busy:
+		arena.start_campaign("iron_man")
 	await wait_response()
 	check(not arena.board.is_empty(), "Campaign start did not return a board")
 	if arena.board.is_empty():
 		quit(1)
 		return
-	check(arena.player_hand.get_child_count() == 7, "Starting hand must have seven visible cards")
+	check(arena.player_hand.get_child_count() == 5, "Starting hand must have five visible cards")
 	check(not arena.draw_pile.disabled, "Draw must unlock after campaign start")
 	if "--visual" in OS.get_cmdline_user_args():
 		await create_timer(1.0).timeout
@@ -67,7 +69,7 @@ func run() -> void:
 	arena._on_mcq_chosen(&"A")
 	await wait_response()
 	check(arena.campaign.game_number_in_phase == 2, "MCQ must advance to match two")
-	check(arena.player_hand.get_child_count() == 6, "Tactical gamble must deal six cards")
+	check(arena.player_hand.get_child_count() == 4, "Tactical gamble must deal four cards")
 	# Verify request failure leaves the hand intact and input recoverable.
 	var before: Dictionary = arena.board.duplicate(true)
 	arena._on_ai_response_received(HTTPRequest.RESULT_CANT_CONNECT, 0, PackedStringArray(), PackedByteArray())

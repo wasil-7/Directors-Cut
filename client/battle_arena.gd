@@ -3,7 +3,7 @@ extends Control
 @onready var http_request: HTTPRequest = $HTTPRequest
 @onready var console_log: RichTextLabel = $TrashTalkConsole
 @onready var glitch_overlay: ColorRect = $VFXLayer/GlitchOverlay
-@onready var player_hand: HBoxContainer = $HandScroll/PlayerHand
+@onready var player_hand: Control = $HandScroll/PlayerHand
 @onready var draw_pile: Button = $DrawPile
 
 var board: Dictionary = {}
@@ -17,6 +17,15 @@ var mcq_dialog: ConfirmationDialog
 var question: Dictionary = {}
 var sounds: Node
 var reveal_tween: Tween
+var manual: Window
+var menu: Control
+var selected_hero := "iron_man"
+var menu_cards: Dictionary = {}
+var guide: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/guide.json"))
+var final_revealed := false
+var pending_action := "PLAY_CARD"
+var dialogue_id := ""
+var mood := Color("00e5ff")
 var api_url := "http://127.0.0.1:8000"
 
 func _ready() -> void:
@@ -26,6 +35,11 @@ func _ready() -> void:
 		sounds.muted = not sounds.muted
 		$Mute.text = "SOUND OFF" if sounds.muted else "SOUND ON")
 	apply_theme()
+	manual = preload("res://field_manual.gd").new()
+	add_child(manual)
+	$Rules.pressed.connect(func(): manual.open(final_revealed))
+	$HeroPower.pressed.connect(_on_hero_power)
+	build_menu()
 	var configured := OS.get_environment("DIRECTORS_CUT_API_URL")
 	if not configured.is_empty():
 		api_url = configured.trim_suffix("/")
@@ -50,13 +64,18 @@ func _ready() -> void:
 	color_dialog.custom_action.connect(func(color_name: StringName):
 		color_dialog.hide()
 		set_locked(false)
-		submit_turn("PLAY_CARD", pending_wild, str(color_name)))
+		submit_turn(pending_action, pending_wild, str(color_name)))
 	color_dialog.canceled.connect(func(): set_locked(false))
 	add_child(color_dialog)
 	http_request.timeout = 15.0
 	http_request.request_completed.connect(_on_ai_response_received)
-	$Restart.pressed.connect(func(): send_request("/campaign/start", {}))
-	send_request("/campaign/start", {})
+	$Restart.pressed.connect(func(): menu.show())
+	$DialogueRequest.timeout = 5.0
+	$DialogueRequest.request_completed.connect(_on_dialogue_received)
+	$DialogueTimer.timeout.connect(poll_dialogue)
+	set_locked(false)
+	if OS.get_environment("DIRECTORS_CUT_AUTOSTART") == "1":
+		start_campaign("iron_man")
 
 func log_line(message: String) -> void:
 	if reveal_tween and reveal_tween.is_valid():
@@ -80,9 +99,10 @@ func set_locked(value: bool) -> void:
 	var ended: bool = board.get("winner_id") != null
 	draw_pile.disabled = value or board.is_empty() or ended
 	for child in player_hand.get_children():
-		child.disabled = value or ended
+		child.disabled = value or ended or not child.get_meta("playable", true)
 	$Restart.disabled = value
 	$Continue.disabled = value
+	$HeroPower.disabled = value or ended or board.is_empty() or board.get("hero_used", false)
 
 func send_request(path: String, payload: Dictionary) -> void:
 	if busy:
@@ -102,6 +122,7 @@ func _on_card_played(card_data: Dictionary) -> void:
 		return
 	var top: Dictionary = board.get("top_card", {})
 	if card_data.card_type == "wild":
+		pending_action = "PLAY_CARD"
 		pending_wild = str(card_data.id)
 		set_locked(true)
 		color_dialog.popup_centered(Vector2i(620, 160))
@@ -135,17 +156,18 @@ func process_ai_action(response: Dictionary) -> void:
 	campaign = response.get("campaign", campaign)
 	for event in response.get("events", []):
 		var effect := str(event.get("action", ""))
-		sounds.play({"Draw": "draw", "PLAY_CARD": "play", "INVASION": "invasion", "ABILITY": "ability"}.get(effect, "play"))
+		sounds.play({"Draw": "draw", "PLAY_CARD": "play", "INVASION": "invasion", "ABILITY": "ability", "HERO_ABILITY": "hero", "SHIELD": "hero"}.get(effect, "play"))
 		log_line("[%s] %s %s" % [event.get("actor", "SYSTEM"), event.get("action", ""), event.get("card", "")])
 	if response.get("event") == "INVASION_TRIGGERED":
 		trigger_invasion_cinematic(str(response.get("villain", "system_protocol")))
 	if response.has("taunt"):
 		log_line("> " + str(response.taunt))
-	var accent: Color = {"thanos": Color("cb9dff"), "vader": Color("ff526e"), "joker": Color("48e5ab"), "voldemort": Color("8aff80")}.get(board.active_villain, Color("4ca5ff"))
-	console_log.add_theme_color_override("default_color", accent)
-	$VillainCount.add_theme_color_override("font_color", accent)
-	$VillainPortrait.accent = accent
-	$VillainPortrait.queue_redraw()
+	apply_mood(str(board.active_villain))
+	if board.active_villain == "voldemort":
+		final_revealed = true
+	if response.get("dialogue_id") != null:
+		dialogue_id = str(response.dialogue_id)
+		$DialogueTimer.start()
 	render_board()
 	if board.get("winner_id") != null:
 		show_match_result()
@@ -154,18 +176,42 @@ func render_board() -> void:
 	for child in player_hand.get_children():
 		player_hand.remove_child(child)
 		child.queue_free()
-	for card in board.players[0].cards:
+	var cards: Array = board.players[0].cards
+	var step: float = 92.0 if cards.size() < 11 else 76.0
+	player_hand.custom_minimum_size = Vector2(maxf(960, cards.size() * step + 90), 250)
+	for i in range(cards.size()):
+		var card: Dictionary = cards[i]
 		var button := Button.new()
-		button.text = str(card.color).to_upper() + "\n\n" + str(card.value)
-		button.custom_minimum_size = Vector2(140, 180)
-		button.add_theme_stylebox_override("normal", card_style(str(card.color)))
+		var active: String = str(board.active_color if board.get("active_color") != null else board.top_card.color)
+		var playable: bool = card.card_type == "wild" or card.color == active or card.value == board.top_card.value
+		button.text = str(card.value).to_upper()
+		button.size = Vector2(140, 180)
+		button.set_meta("playable", playable)
+		button.tooltip_text = "Play " + str(card.name) if playable else "Match " + active + " or " + str(board.top_card.value)
+		var style := card_style(str(card.color))
+		style.border_color = get_color_from_string(str(card.color)) if playable else Color("34434b")
+		style.set_border_width_all(3 if playable else 1)
+		button.add_theme_stylebox_override("normal", style)
+		button.add_theme_stylebox_override("disabled", style)
 		var hover := card_style(str(card.color))
 		hover.bg_color = hover.bg_color.lightened(0.12)
 		button.add_theme_stylebox_override("hover", hover)
 		button.add_theme_stylebox_override("pressed", hover)
-		button.pivot_offset = Vector2(70, 90)
-		button.mouse_entered.connect(func(): create_tween().tween_property(button, "modulate", Color(1.2, 1.2, 1.2), 0.12))
-		button.mouse_exited.connect(func(): create_tween().tween_property(button, "modulate", Color.WHITE, 0.12))
+		button.add_theme_font_size_override("font_size", 34)
+		var corner := Label.new()
+		corner.text = str(card.color).to_upper()
+		corner.position = Vector2(12, 10)
+		corner.add_theme_font_size_override("font_size", 14)
+		corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.add_child(corner)
+		button.pivot_offset = Vector2(70, 150)
+		var angle: float = deg_to_rad((i - (cards.size() - 1) / 2.0) * minf(1.6, 12.0 / maxf(1, cards.size())))
+		var origin := Vector2(i * step + 20, 40 + absf(angle) * 100)
+		button.position = origin
+		button.rotation = angle
+		button.z_index = i
+		button.mouse_entered.connect(animate_card.bind(button, origin, angle, i, true))
+		button.mouse_exited.connect(animate_card.bind(button, origin, angle, i, false))
 		button.pressed.connect(_on_card_played.bind(card))
 		player_hand.add_child(button)
 	$HandLabel.text = "YOUR HAND / %d CARDS%s" % [board.players[0].cards.size(), " / UNO!" if board.players[0].cards.size() == 1 else ""]
@@ -178,8 +224,22 @@ func render_board() -> void:
 		risk = 0.0
 	if board.active_villain == "system_protocol" and (campaign.get("force_invasion", false) or (campaign.get("current_phase") == 3 and campaign.get("game_number_in_phase") == 3)):
 		risk = 1.0
-	$CampaignHUD.text = "PHASE %d / 3     MATCH %d / 3     INVASION RISK %d%%     DIFFICULTY %.2f" % [campaign.get("current_phase", 1), campaign.get("game_number_in_phase", 1), int(risk * 100), campaign.get("difficulty_modifier", 1.0)]
-	$Status.text = "Your turn" if board.get("winner_id") == null else "Match ended: " + str(board.winner_id)
+	var phase: int = int(campaign.get("current_phase", 1))
+	$CampaignHUD.text = "PHASE %02d / %s     MATCH %d OF 3     INVASION %d%%*" % [phase, ["FIRST CONTACT", "HOSTILE EDIT", "FINAL CUT"][phase - 1], campaign.get("game_number_in_phase", 1), int(risk * 100)]
+	$CampaignHUD.tooltip_text = "* Per eligible action after four safe turns. Open How to Play for full rules."
+	$TurnBudget.text = "%d / %d TURNS" % [board.get("turn_number", 0), board.get("turn_limit", 30)]
+	$Status.text = "YOUR TURN / EMPTY YOUR HAND" if board.get("winner_id") == null else str(board.get("result_reason") if board.get("result_reason") != null else "MATCH COMPLETE")
+	var hero: Dictionary = hero_info(str(board.players[0].character_id))
+	$HeroLabel.text = str(hero.name).to_upper()
+	$HeroPortrait.set_character(str(hero.id))
+	$VillainSilhouette.set_character(str(board.active_villain))
+	$HeroPower.text = "POWER USED" if board.get("hero_used", false) else "HERO POWER\n" + str(hero.power).to_upper()
+	$HeroPower.tooltip_text = str(hero.effect)
+	$PowerHint.text = "Restores next match." if board.get("hero_used", false) else "Free action / Once per match"
+	$TopCard.pivot_offset = $TopCard.size * 0.5
+	var impact := create_tween()
+	$TopCard.scale = Vector2(1.06, 1.06)
+	impact.tween_property($TopCard, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK)
 
 func card_style(color_name: String) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -206,16 +266,20 @@ func show_match_result() -> void:
 	var victory: bool = board.winner_id == board.players[0].id
 	sounds.play("victory" if victory else "defeat")
 	match_dialog.title = "CAMPAIGN COMPLETE" if campaign.get("completed", false) else ("VICTORY" if victory else "DEFEAT")
-	match_dialog.dialog_text = "Nine matches won. The final cut is yours." if campaign.get("completed", false) else ("Choose your next modifier to continue." if victory else "The director has taken this cut. Start a new campaign.")
-	match_dialog.get_ok_button().text = "NEXT MATCH" if campaign.get("awaiting_choice", false) else "NEW CAMPAIGN"
+	match_dialog.dialog_text = "Nine matches won. The final cut is yours." if campaign.get("completed", false) else ("Choose a bonus for the next match." if victory else "Retry this match. Your earlier victories are safe.")
+	if board.get("result_reason") != null:
+		match_dialog.dialog_text += "\n" + str(board.result_reason)
+	match_dialog.get_ok_button().text = "NEXT MATCH" if campaign.get("awaiting_choice", false) else ("RETRY MATCH" if campaign.get("failed", false) else "CHOOSE HERO")
 	match_dialog.get_cancel_button().text = "VIEW BOARD"
 	match_dialog.popup_centered(Vector2i(720, 200))
 
 func _on_match_continue() -> void:
 	if campaign.get("awaiting_choice", false):
 		show_intermission()
+	elif campaign.get("failed", false):
+		send_request("/campaign/retry", {"campaign": campaign})
 	else:
-		send_request("/campaign/start", {})
+		menu.show()
 
 func show_intermission() -> void:
 	if question.is_empty() or busy:
@@ -249,3 +313,160 @@ func apply_theme() -> void:
 	arena_theme.set_color("font_color", "Button", Color("edf5f5"))
 	arena_theme.set_color("font_disabled_color", "Button", Color("7d8995"))
 	theme = arena_theme
+
+func hero_info(id: String) -> Dictionary:
+	for hero in guide.heroes:
+		if hero.id == id:
+			return hero
+	return guide.heroes[0]
+
+func start_campaign(hero: String) -> void:
+	selected_hero = hero
+	menu.hide()
+	dialogue_id = ""
+	$DialogueTimer.stop()
+	console_log.text = "[SYSTEM] New cut. Five cards. One hero power.\n"
+	send_request("/campaign/start", {"hero_id": hero})
+
+func _on_hero_power() -> void:
+	if busy or board.is_empty() or board.get("hero_used", false) or board.get("winner_id") != null:
+		return
+	if board.players[0].character_id == "luke":
+		pending_action = "HERO_ABILITY"
+		pending_wild = ""
+		set_locked(true)
+		color_dialog.title = "Jedi Mind Trick / choose the active color"
+		color_dialog.popup_centered(Vector2i(620, 160))
+	else:
+		submit_turn("HERO_ABILITY")
+
+func animate_card(button: Button, origin: Vector2, angle: float, index: int, hovering: bool) -> void:
+	if button.disabled:
+		return
+	var previous = button.get_meta("hover_tween", null)
+	if previous is Tween and previous.is_valid():
+		previous.kill()
+	var motion := create_tween().set_parallel(true)
+	button.set_meta("hover_tween", motion)
+	button.z_index = 100 if hovering else index
+	motion.tween_property(button, "position", origin - Vector2(0, 36) if hovering else origin, 0.16).set_trans(Tween.TRANS_CUBIC)
+	motion.tween_property(button, "rotation", 0.0 if hovering else angle, 0.16)
+	motion.tween_property(button, "scale", Vector2(1.08, 1.08) if hovering else Vector2.ONE, 0.16)
+
+func panel_style(accent: Color, fill: Color = Color("141c23")) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.border_color = Color(accent, 0.55)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(4)
+	style.shadow_size = 12
+	style.shadow_color = Color(accent, 0.07)
+	return style
+
+func apply_mood(villain: String) -> void:
+	var palette: Dictionary = {"system_protocol": [Color("00e5ff"), Color("00ff66")], "vader": [Color("d90429"), Color("f06779")], "thanos": [Color("7b2cbf"), Color("ffb703")], "joker": [Color("38b000"), Color("9d4edd")], "voldemort": [Color("00a878"), Color("b1c7bb")]}
+	var colors: Array = palette.get(villain, palette.system_protocol)
+	mood = colors[0]
+	$Tabletop.accent = mood
+	$Tabletop.queue_redraw()
+	$VillainSilhouette.accent = mood
+	$VillainSilhouette.queue_redraw()
+	$VillainAura.material.set_shader_parameter("accent", mood)
+	for panel in [$PhasePanel, $HeroFrame, $VillainFrame, $ConsolePanel]:
+		panel.add_theme_stylebox_override("panel", panel_style(mood))
+	$DrawShadow.add_theme_stylebox_override("panel", panel_style(mood, Color("0b1017")))
+	$DrawPile.add_theme_stylebox_override("normal", panel_style(mood, Color("14212a")))
+	$HeroPower.add_theme_stylebox_override("normal", panel_style(mood, mood.darkened(0.88)))
+	$VillainCount.add_theme_color_override("font_color", colors[1])
+	$CampaignHUD.add_theme_color_override("font_color", mood.lightened(0.25))
+	$ConsoleTitle.add_theme_color_override("font_color", colors[1])
+	console_log.add_theme_color_override("default_color", Color("00ff00") if villain == "system_protocol" else colors[1])
+
+func menu_label(text: String, position: Vector2, dimensions: Vector2, font: int, parent: Control) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.position = position
+	label.size = dimensions
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_font_size_override("font_size", font)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(label)
+	return label
+
+func build_menu() -> void:
+	menu = Control.new()
+	menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu.z_index = 200
+	add_child(menu)
+	var backdrop := ColorRect.new()
+	backdrop.color = Color("101317")
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu.add_child(backdrop)
+	menu_label("DIRECTOR'S CUT", Vector2(80, 45), Vector2(1600, 80), 64, menu)
+	menu_label("CHOOSE YOUR HERO. REWRITE THE ENDING.", Vector2(84, 140), Vector2(1700, 45), 24, menu).modulate = Color("00e5ff")
+	menu_label("Five starting cards. One free power. Short matches. Your progress survives a retry.", Vector2(84, 195), Vector2(1700, 50), 22, menu)
+	for i in range(guide.heroes.size()):
+		var hero: Dictionary = guide.heroes[i]
+		var button := Button.new()
+		button.position = Vector2(80 + i * 443, 290)
+		button.size = Vector2(420, 540)
+		button.pressed.connect(select_hero.bind(str(hero.id)))
+		menu.add_child(button)
+		menu_cards[hero.id] = button
+		var portrait := preload("res://portrait.gd").new()
+		portrait.character_id = str(hero.id)
+		portrait.position = Vector2(10, 10)
+		portrait.size = Vector2(400, 310)
+		button.add_child(portrait)
+		menu_label(str(hero.name).to_upper(), Vector2(20, 340), Vector2(380, 40), 29, button)
+		menu_label(str(hero.power), Vector2(20, 392), Vector2(380, 40), 22, button).modulate = Color("00e5ff")
+		menu_label(str(hero.effect), Vector2(20, 440), Vector2(380, 95), 21, button)
+	var start := Button.new()
+	start.text = "BEGIN CAMPAIGN  >"
+	start.position = Vector2(1360, 900)
+	start.size = Vector2(456, 80)
+	start.pressed.connect(func(): start_campaign(selected_hero))
+	menu.add_child(start)
+	var rules := Button.new()
+	rules.text = "HOW TO PLAY / 60-SECOND GUIDE"
+	rules.position = Vector2(80, 900)
+	rules.size = Vector2(560, 80)
+	rules.pressed.connect(func(): manual.open(final_revealed))
+	menu.add_child(rules)
+	var resume := Button.new()
+	resume.text = "RETURN TO MATCH"
+	resume.position = Vector2(710, 900)
+	resume.size = Vector2(450, 80)
+	resume.pressed.connect(func():
+		if not board.is_empty():
+			menu.hide())
+	menu.add_child(resume)
+	select_hero("iron_man")
+	apply_mood("system_protocol")
+
+func select_hero(id: String) -> void:
+	selected_hero = id
+	for key in menu_cards:
+		menu_cards[key].add_theme_stylebox_override("normal", panel_style(Color("00e5ff") if key == id else Color("3a4b55")))
+		menu_cards[key].add_theme_stylebox_override("hover", panel_style(Color("00e5ff"), Color("1d2a35")))
+
+func poll_dialogue() -> void:
+	if dialogue_id.is_empty() or $DialogueRequest.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
+		return
+	$DialogueRequest.request(api_url + "/dialogue/" + dialogue_id)
+
+func _on_dialogue_received(_result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	if code != 200:
+		return
+	var data = JSON.parse_string(body.get_string_from_utf8())
+	if data is Dictionary and data.get("id") == dialogue_id and data.get("status") == "ready":
+		log_line("> " + str(data.get("text", "")))
+		dialogue_id = ""
+		$DialogueTimer.stop()
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_F1:
+			manual.open(final_revealed)
+		elif event.keycode == KEY_ESCAPE:
+			menu.visible = not menu.visible

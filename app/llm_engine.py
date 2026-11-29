@@ -21,19 +21,22 @@ class TrashTalkEngine:
     }
 
     _retry_after = 0.0
+    last_source = "fallback"
 
     @staticmethod
     def generate_taunt(villain_id: str, card_played: str, event_type: str = "play", context=None) -> str:
+        TrashTalkEngine.last_source = "fallback"
         fallback = TrashTalkEngine._get_invasion_quote(villain_id) if event_type == "invasion" else random.choice(TrashTalkEngine.FALLBACK_TAUNTS.get(villain_id, ["The system is watching your next move."]))
         if os.getenv("OLLAMA_ENABLED", "1").lower() in ["0", "false", "no"] or time.monotonic() < TrashTalkEngine._retry_after:
             return fallback
         template = TrashTalkEngine.PROMPT_TEMPLATES.get(villain_id, "You are a calculating card-game director. You played {card}. Give a short taunt.")
-        prompt = template.format(card=card_played) + f" Event: {event_type}. Reply with only one short sentence, under 30 words."
+        prompt = template.format(card=card_played) + f" Event: {event_type}. Reply with only one short sentence, under 18 words."
         if context:
             prompt += " Public board context: " + json.dumps(context, separators=(",", ":")) + ". Do not invent hidden cards."
         try:
             text = TrashTalkEngine._call_llm_api(prompt)
             if text:
+                TrashTalkEngine.last_source = "ollama"
                 return text
         except (OSError, ValueError, TypeError, AttributeError):
             pass
@@ -42,10 +45,10 @@ class TrashTalkEngine:
 
     @staticmethod
     def _call_llm_api(prompt: str) -> str:
-        timeout = min(5.0, max(0.1, float(os.getenv("OLLAMA_TIMEOUT", "1.5"))))
+        timeout = min(15.0, max(0.1, float(os.getenv("OLLAMA_TIMEOUT", "1.5"))))
         base = os.getenv("OLLAMA_URL", "http://localhost:11434").rstrip("/")
         payload = {"model": os.getenv("OLLAMA_MODEL", "qwen3.5:4b"), "prompt": prompt,
-                   "stream": False, "think": False, "keep_alive": "5m", "options": {"num_predict": 70, "temperature": 0.8}}
+                   "stream": False, "think": False, "keep_alive": "5m", "options": {"num_predict": 45, "temperature": 0.8}}
         request = Request(base + "/api/generate", data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"}, method="POST")
         with urlopen(request, timeout=timeout) as response:
             result = json.loads(response.read(65536))

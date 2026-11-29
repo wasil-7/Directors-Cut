@@ -51,7 +51,7 @@ def test_custom_model_url_timeout_and_invasion(monkeypatch):
     assert TrashTalkEngine.generate_taunt("vader", "", "invasion") == TrashTalkEngine._get_invasion_quote("vader")
     assert mock.call_args.args[0].full_url == "http://127.0.0.1:11435/api/generate"
     assert json.loads(mock.call_args.args[0].data)["model"] == "custom"
-    assert mock.call_args.kwargs["timeout"] == 5
+    assert mock.call_args.kwargs["timeout"] == 15
 
 
 def test_real_http_transport_against_local_endpoint(monkeypatch):

@@ -1,22 +1,42 @@
 extends Control
 
-@export var accent := Color("48e5ab")
+@export var accent := Color("00e5ff")
 @export var heroic := false
+var character_id := "system_protocol"
+var picture: TextureRect
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clip_contents = true
+	picture = TextureRect.new()
+	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(picture)
+	set_character(character_id)
+
+func set_character(id: String) -> void:
+	character_id = id
+	if not is_instance_valid(picture):
+		return
+	var path := "res://assets/portraits/%s.png" % id
+	picture.texture = load(path) if ResourceLoader.exists(path) else null
+	picture.visible = picture.texture != null
+	queue_redraw()
 
 func _draw() -> void:
-	var center := size * 0.5
-	var radius := minf(size.x, size.y) * 0.42
+	if is_instance_valid(picture) and picture.texture != null:
+		return
+	var center := size * Vector2(0.5, 0.46)
+	var radius := minf(size.x, size.y) * 0.38
+	draw_circle(center, radius, Color(accent, 0.04))
 	draw_arc(center, radius, 0, TAU, 64, Color(accent, 0.25), 2.0, true)
-	draw_arc(center, radius * 0.8, -0.6, 2.5, 32, Color(accent, 0.5), 3.0, true)
-	var points := PackedVector2Array([Vector2(-0.45, 0.65), Vector2(-0.3, -0.55), Vector2(0, -0.85), Vector2(0.3, -0.55), Vector2(0.45, 0.65)])
+	var points := PackedVector2Array([Vector2(-0.6, 0.8), Vector2(-0.3, -0.55), Vector2(0, -0.85), Vector2(0.3, -0.55), Vector2(0.6, 0.8)])
 	for i in range(points.size()):
 		points[i] = center + points[i] * radius
-	draw_colored_polygon(points, Color("252930"))
-	draw_polyline(points, accent, 2.0, true)
+	draw_colored_polygon(points, Color("202830"))
+	draw_polyline(points, accent, 3.0, true)
 	var eye_y := center.y - radius * 0.16
 	draw_line(Vector2(center.x - radius * 0.25, eye_y), Vector2(center.x - radius * 0.05, eye_y + radius * 0.06), accent, 4.0, true)
 	draw_line(Vector2(center.x + radius * 0.05, eye_y + radius * 0.06), Vector2(center.x + radius * 0.25, eye_y), accent, 4.0, true)
-	if heroic:
-		draw_circle(center + Vector2(0, radius * 0.44), radius * 0.12, accent)
-	else:
-		draw_line(center + Vector2(0, radius * 0.12), center + Vector2(0, radius * 0.48), accent, 3.0, true)

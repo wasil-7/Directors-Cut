@@ -1,3 +1,4 @@
+import os
 from fastapi import FastAPI, HTTPException
 from app.models import TurnRequest, CampaignChoice, CampaignStart, CampaignRetry
 from app.campaign import CampaignManager
@@ -5,6 +6,7 @@ from app.ai_engine import minimax, expectimax
 from app.llm_engine import TrashTalkEngine
 from app.rules import new_game, transition
 from app.abilities import AbilityManager
+from app.dialogue import DialogueQueue
 
 app = FastAPI(title="Director's Cut AI Engine")
 
@@ -91,16 +93,27 @@ def evaluate_turn(request: TurnRequest):
             move = move or "Draw"
             state = transition(state, idx, move)
             events.append({"actor": state.active_villain, "action": "Draw" if move == "Draw" else "PLAY_CARD", "card": getattr(move, "name", "a card")})
-        taunt = TrashTalkEngine.generate_taunt(state.active_villain, getattr(move, "name", "a card"), "invasion" if invaded else "play", context={
+        context = {
             "phase": campaign.current_phase, "match": campaign.game_number_in_phase,
             "card_counts": {p.name: len(p.cards) for p in state.players},
             "uno_threat": any(len(p.cards) == 1 for p in state.players),
             "top_card": state.top_card.name, "active_color": state.active_color,
-            "recent_events": events[-4:], "winner": state.winner_id})
+            "recent_events": events[-4:], "winner": state.winner_id}
+        dialogue_id = None
+        if os.getenv("OLLAMA_ASYNC", "1") == "1" and os.getenv("OLLAMA_ENABLED", "1") != "0":
+            dialogue_id = DialogueQueue.submit(state.active_villain, getattr(move, "name", "a card"), "invasion" if invaded else "play", context)
+            taunt = ""
+        else:
+            taunt = TrashTalkEngine.generate_taunt(state.active_villain, getattr(move, "name", "a card"), "invasion" if invaded else "play", context)
     except ValueError as error:
         raise HTTPException(422, str(error)) from error
     CampaignManager.finish_match(campaign, state)
-    return {"question": CampaignManager.question(campaign) if campaign.awaiting_choice else None, "invasion_risk": CampaignManager.invasion_risk(campaign), "event": "INVASION_TRIGGERED" if invaded else "STANDARD_TURN",
+    return {"dialogue_id": dialogue_id, "question": CampaignManager.question(campaign) if campaign.awaiting_choice else None, "invasion_risk": CampaignManager.invasion_risk(campaign), "event": "INVASION_TRIGGERED" if invaded else "STANDARD_TURN",
             "action": "MATCH_OVER" if state.winner_id else ("WAIT" if move is None else ("Draw" if move == "Draw" else "PLAY_CARD")), "recommended_move": move.model_dump() if hasattr(move, "model_dump") else move,
             "expected_score": score, "taunt": taunt, "villain": state.active_villain,
             "game_state": state, "campaign": campaign, "events": events, "game_over": state.winner_id is not None}
+
+
+@app.get("/dialogue/{id}")
+def dialogue_result(id: str):
+    return DialogueQueue.get(id)
