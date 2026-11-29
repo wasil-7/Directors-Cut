@@ -2,25 +2,26 @@
   "platform": "Windows-11-10.0.26300-SP0",
   "packaged_runs": [
     {
-      "elapsed_seconds": 15.62,
+      "elapsed_seconds": 16.21,
       "live_dialogue": {
         "model": "qwen3.5:0.8b",
-        "warmup_seconds": 5.56,
-        "warmup": "Hello there, choose your favorite theme from the thousands of options on our official website and play!",
+        "warmup_seconds": 5.38,
+        "warmup": "You have successfully entered Director's Cut; ready for your first move?",
         "turn_dialogue": {
-          "id": "eb6fe828dd9343c7ba9d94226f40d6c6",
+          "id": "6289406b47a149909c85d52c1dd2d612",
           "status": "ready",
-          "text": "I'll draw your Blue 5 and show you the top card before deciding next.",
+          "text": "You're dead wrong on that draw!",
           "source": "ollama"
         },
-        "api_url": "http://127.0.0.1:65261",
+        "api_url": "http://127.0.0.1:60553",
         "offline_model_included": true
       },
       "gameplay": {
         "client_server_flow_verified": true,
         "failures": 0,
         "hero_power_verified": true,
-        "manual_secret_verified": true
+        "manual_secret_verified": true,
+        "unimported_png_verified": true
       },
       "owned_backend_stopped": true
     }

@@ -2,48 +2,50 @@
   "platform": "Windows-11-10.0.26300-SP0",
   "packaged_runs": [
     {
-      "elapsed_seconds": 16.09,
+      "elapsed_seconds": 15.96,
       "live_dialogue": {
         "model": "qwen3.5:0.8b",
-        "warmup_seconds": 5.32,
-        "warmup": "Welcome to Director's Cut! You are about to experience an alternate reality where cards have hidden meanings and every move carries a",
+        "warmup_seconds": 5.5,
+        "warmup": "I am ready to play as Director's Cut! Bring your character and deck into my virtual boardroom.",
         "turn_dialogue": {
-          "id": "4224a0fabc524afda98d74585232032f",
+          "id": "389625ac3dbf4d2b8a5947834df1e37b",
           "status": "ready",
-          "text": "Your Yellow 3 is a monster that will take you down!",
+          "text": "Hah! You lost the battle?",
           "source": "ollama"
         },
-        "api_url": "http://127.0.0.1:52029",
+        "api_url": "http://127.0.0.1:56566",
         "offline_model_included": true
       },
       "gameplay": {
         "client_server_flow_verified": true,
         "failures": 0,
         "hero_power_verified": true,
-        "manual_secret_verified": true
+        "manual_secret_verified": true,
+        "unimported_png_verified": true
       },
       "owned_backend_stopped": true
     },
     {
-      "elapsed_seconds": 12.57,
+      "elapsed_seconds": 12.19,
       "live_dialogue": {
         "model": "qwen3.5:0.8b",
-        "warmup_seconds": 4.93,
-        "warmup": "Greetings! Welcome to Director's Cut\u2014a card game designed to challenge your brain, sharpen your logic, and give you pure",
+        "warmup_seconds": 4.95,
+        "warmup": "Hello! Welcome to *Director's Cut*, your first step into a world of strategy and creativity.",
         "turn_dialogue": {
-          "id": "09371a0833d94923b83622f30d0a60de",
+          "id": "48333c4046b74eb8aae9a011c61231f9",
           "status": "ready",
-          "text": "You're the mastermind of this board, Red 9 is your ultimate threat.",
+          "text": "You're ready to take control with Red 3.",
           "source": "ollama"
         },
-        "api_url": "http://127.0.0.1:55107",
+        "api_url": "http://127.0.0.1:59289",
         "offline_model_included": true
       },
       "gameplay": {
         "client_server_flow_verified": true,
         "failures": 0,
         "hero_power_verified": true,
-        "manual_secret_verified": true
+        "manual_secret_verified": true,
+        "unimported_png_verified": true
       },
       "owned_backend_stopped": true
     }

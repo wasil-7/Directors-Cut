@@ -44,8 +44,11 @@ def assemble():
     # Include Godot's imported resource cache so first launch requires no editor import.
     shutil.copytree(ROOT / "client", OUT / "client", dirs_exist_ok=True,
                     ignore=shutil.ignore_patterns("editor", "shader_cache"))
-    for name in ["ASSET_CREDITS.md", "README.md"]:
+    for name in ["ASSET_CREDITS.md", "README.md", "PORTABLE_BUILD.md"]:
         shutil.copy2(ROOT / name, OUT / name)
+    python_license = Path(sys.base_prefix) / "LICENSE.txt"
+    if python_license.exists():
+        shutil.copy2(python_license, OUT / "licenses/PYTHON_LICENSE.txt")
     (OUT / "PLAY ME.txt").write_text("DIRECTOR'S CUT\n\n1. Extract the whole ZIP.\n2. Double-click DirectorsCut.exe.\n3. Pick Iron Man for your first game, then click BEGIN CAMPAIGN.\n\nEverything needed is included. The local AI prepares itself automatically.\nUse HOW TO PLAY in the game for simple rules and character powers.\nWindows 10/11 64-bit; 8 GB RAM minimum, 12 GB recommended.\nNo Python, Godot or Ollama installation and no first-run download is needed.\n", encoding="utf-8")
     print(f"Assembled {OUT}", flush=True)
 

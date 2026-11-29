@@ -1,10 +1,10 @@
 {
   "artifact": "DirectorsCut-Windows.zip",
-  "bytes": 1366928267,
-  "sha256": "ab7269bacfc7ca40ee168348517c21ca9fb79d1d9d25fb3c5f7f7782edd55dd6",
+  "bytes": 1366941079,
+  "sha256": "5f5cac51a9da02f2201474100431a91521e113cfc79b9609bd6f51d909be484b",
   "target": "Windows 10/11 x64, 8 GB RAM minimum, 12 GB recommended",
-  "source_commit": "acf13a36a0d6b9d836551181ea9e5fcfa0dd3a7e",
-  "python_tests_passed": 48,
+  "source_commit": "c4ac8fcb3b824405c88fe9536a7cdd8b4f5e352f",
+  "python_tests_passed": 51,
   "balance_matches": 1200,
   "phase_one_win_rates": {
     "iron_man": 0.87,
@@ -24,5 +24,7 @@
     "live dialogue in arena",
     "normal graphical close"
   ],
-  "isolation_limit": "Child PATH/proxy isolation was rejected by automatic review; normal bundled runtime paths and a fresh ZIP extraction were verified."
+  "isolation_limit": "Child PATH/proxy isolation was rejected by automatic review; normal bundled runtime paths and a fresh ZIP extraction were verified.",
+  "replacement_png_without_import_verified": true,
+  "forced_invasion_rule_exceptions_verified": true
 }
