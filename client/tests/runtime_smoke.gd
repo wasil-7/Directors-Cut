@@ -28,6 +28,18 @@ func run() -> void:
 	if arena.board.is_empty():
 		quit(1)
 		return
+	var custom_name := "portrait_probe_" + str(Time.get_ticks_usec())
+	var custom_path := "user://" + custom_name + ".png"
+	var probe_image := Image.create(8, 8, false, Image.FORMAT_RGBA8)
+	probe_image.fill(Color.CYAN)
+	check(probe_image.save_png(custom_path) == OK, "Custom PNG test asset must save")
+	var portrait_probe := load("res://portrait.gd").new() as Control
+	portrait_probe.portrait_root = "user://"
+	portrait_probe.character_id = custom_name
+	root.add_child(portrait_probe)
+	check(portrait_probe.picture.texture != null, "A new, unimported PNG must load without the Godot editor")
+	portrait_probe.queue_free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(custom_path))
 	check(arena.player_hand.get_child_count() == 5, "Starting hand must have five visible cards")
 	check(not arena.draw_pile.disabled, "Draw must unlock after campaign start")
 	if "--visual" in OS.get_cmdline_user_args():
@@ -98,7 +110,7 @@ func run() -> void:
 	var report_path := OS.get_environment("DIRECTORS_CUT_SMOKE_REPORT")
 	if not report_path.is_empty():
 		var file := FileAccess.open(report_path, FileAccess.WRITE)
-		file.store_string(JSON.stringify({"failures": failures, "manual_secret_verified": true, "hero_power_verified": true, "client_server_flow_verified": true}))
+		file.store_string(JSON.stringify({"failures": failures, "manual_secret_verified": true, "unimported_png_verified": true, "hero_power_verified": true, "client_server_flow_verified": true}))
 	arena.queue_free()
 	await create_timer(0.1).timeout
 	quit(1 if failures else 0)

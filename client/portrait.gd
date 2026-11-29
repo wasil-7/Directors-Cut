@@ -4,6 +4,8 @@ extends Control
 @export var heroic := false
 var character_id := "system_protocol"
 var picture: TextureRect
+var portrait_root := "res://assets/portraits"
+var loaded_character := ""
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -20,8 +22,17 @@ func set_character(id: String) -> void:
 	character_id = id
 	if not is_instance_valid(picture):
 		return
-	var path := "res://assets/portraits/%s.png" % id
-	picture.texture = load(path) if ResourceLoader.exists(path) else null
+	if loaded_character == id:
+		return
+	loaded_character = id
+	var path := portrait_root.trim_suffix("/") + "/" + id + ".png"
+	picture.texture = null
+	if FileAccess.file_exists(path):
+		var image := Image.new()
+		if image.load(path) == OK:
+			picture.texture = ImageTexture.create_from_image(image)
+	elif ResourceLoader.exists(path):
+		picture.texture = load(path)
 	picture.visible = picture.texture != null
 	queue_redraw()
 
