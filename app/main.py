@@ -89,8 +89,7 @@ def evaluate_turn(request: TurnRequest):
             if ability:
                 events.append(ability)
             search = expectimax if state.active_villain in ["joker", "vader"] else minimax
-            adjustment = 1 if campaign.difficulty_modifier >= 1.1 else (-1 if campaign.difficulty_modifier <= 0.9 else 0)
-            depth = max(1, min(3, campaign.current_phase + adjustment))
+            depth = CampaignManager.search_depth(campaign)
             score, move = search(state, depth, True, idx)
             move = move or "Draw"
             before_counts = {p.id: len(p.cards) for p in state.players}

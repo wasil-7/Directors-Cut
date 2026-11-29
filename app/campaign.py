@@ -14,7 +14,7 @@ class CampaignManager:
 
     @staticmethod
     def response(campaign):
-        game = new_game(campaign.human_start_cards, campaign.villain_extra_cards + (1 if campaign.current_phase == 1 else 0))
+        game = new_game(campaign.human_start_cards, campaign.villain_extra_cards)
         game.players[0].character_id = campaign.hero_id
         game.players[0].name = {"iron_man": "Iron Man", "batman": "Batman", "luke": "Luke Skywalker", "harry": "Harry Potter"}[campaign.hero_id]
         game.turn_limit = {1: 24, 2: 28, 3: 32}[campaign.current_phase]
@@ -102,3 +102,8 @@ class CampaignManager:
             raise ValueError("Retry is only available after a lost match")
         campaign.failed = False
         return CampaignManager.response(campaign)
+
+    @staticmethod
+    def search_depth(campaign):
+        adjustment = 1 if campaign.difficulty_modifier >= 1.1 else (-1 if campaign.difficulty_modifier <= 0.9 else 0)
+        return max(1, min(4, campaign.current_phase + 1 + adjustment))

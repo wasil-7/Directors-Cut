@@ -33,13 +33,13 @@ def preferred_color(hand):
     return max(COLORS, key=lambda color: sum(c.color == color for c in hand))
 
 
-def draw_cards(state, player_idx, count):
+def draw_cards(state, player_idx, count, rng=None):
     drawn = []
     for _ in range(count):
         if not state.deck and state.discard:
             state.deck = state.discard[:]
             state.discard.clear()
-            random.shuffle(state.deck)
+            (rng or random).shuffle(state.deck)
         if not state.deck:
             break
         card = state.deck.pop()
@@ -48,14 +48,14 @@ def draw_cards(state, player_idx, count):
     return drawn
 
 
-def transition(state, player_idx, move, chosen_color=None):
+def transition(state, player_idx, move, chosen_color=None, rng=None):
     board = state.model_copy(deep=True)
     if board.winner_id or player_idx != board.current_turn - 1:
         raise ValueError("This player cannot act now")
     player = board.players[player_idx]
     steps = 1
     if move == "Draw":
-        drawn = draw_cards(board, player_idx, 1)
+        drawn = draw_cards(board, player_idx, 1, rng)
         board.stalled_turns = 0 if drawn else board.stalled_turns + 1
     else:
         card = next((c for c in player.cards if c.id == move.id), None)
@@ -80,7 +80,7 @@ def transition(state, player_idx, move, chosen_color=None):
             steps = 2 if len(board.players) == 2 else 1
         elif card.value == "+2":
             target = (player_idx + board.direction) % len(board.players)
-            count = len(draw_cards(board, target, 2))
+            count = len(draw_cards(board, target, 2, rng))
             if not board.players[target].is_ai:
                 board.penalty_cards += count
             steps = 2
