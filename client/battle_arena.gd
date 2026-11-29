@@ -102,6 +102,9 @@ func process_ai_action(response: Dictionary) -> void:
 		trigger_invasion_cinematic(str(response.get("villain", "system_protocol")))
 	if response.has("taunt"):
 		log_line("> " + str(response.taunt))
+	var accent: Color = {"thanos": Color("cb9dff"), "vader": Color("ff526e"), "joker": Color("48e5ab"), "voldemort": Color("8aff80")}.get(board.active_villain, Color("4ca5ff"))
+	console_log.add_theme_color_override("default_color", accent)
+	$VillainCount.add_theme_color_override("font_color", accent)
 	render_board()
 
 func render_board() -> void:
@@ -115,7 +118,7 @@ func render_board() -> void:
 		button.add_theme_stylebox_override("normal", card_style(str(card.color)))
 		button.pressed.connect(_on_card_played.bind(card))
 		player_hand.add_child(button)
-	$TopCard.text = str(board.top_card.name) + "\n" + str(board.get("active_color") or board.top_card.color)
+	$TopCard.text = str(board.top_card.name) + "\n" + str(board.get("active_color") if board.get("active_color") != null else board.top_card.color)
 	$TopCard.add_theme_stylebox_override("normal", card_style(str(board.top_card.color)))
 	$VillainCount.text = "%s  /  %d CARDS" % [str(board.active_villain).to_upper().replace("_", " "), board.players[1].cards.size()]
 	$Status.text = "Your turn" if board.get("winner_id") == null else "Match ended: " + str(board.winner_id)
