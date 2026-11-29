@@ -5,7 +5,7 @@ var settings: Window
 var manual: Window
 
 func _ready() -> void:
-	layer = 60
+	layer = 90
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	overlay = Control.new()
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

@@ -173,7 +173,15 @@ func process_ai_action(response: Dictionary) -> void:
 	campaign = response.get("campaign", campaign)
 	for event in response.get("events", []):
 		var effect := str(event.get("action", ""))
-		sounds.play({"Draw": "draw", "PLAY_CARD": "play", "INVASION": "invasion", "ABILITY": "ability", "HERO_ABILITY": "hero", "SHIELD": "hero"}.get(effect, "play"))
+		if effect in ["INVASION", "ABILITY"]:
+			sounds.play(str(event.get("actor", "ability")))
+		elif effect == "HERO_ABILITY":
+			sounds.play("hero_" + str(board.players[0].character_id))
+		elif effect == "UNO":
+			sounds.play("uno")
+		else:
+			sounds.play({"Draw": "draw", "PLAY_CARD": "play", "SHIELD": "hero_batman"}.get(effect, "play"))
+		show_event_callout(event)
 		if effect in ["ABILITY", "HERO_ABILITY", "SHIELD"]:
 			log_line(str(event.get("card", "")))
 		elif effect == "PLAY_CARD":
@@ -356,6 +364,7 @@ func hero_info(id: String) -> Dictionary:
 	return guide.heroes[0]
 
 func start_campaign(hero: String) -> void:
+	ActionBannerOverlay.clear()
 	selected_hero = hero
 	GameSession.selected_character_id = hero
 	dialogue_id = ""
@@ -447,3 +456,23 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			manual.open(final_revealed)
 		elif event.keycode == KEY_ESCAPE:
 			pause_overlay.toggle()
+
+func show_event_callout(event: Dictionary) -> void:
+	var action: String = str(event.get("action", ""))
+	var value: String = str(event.get("value", ""))
+	if action == "UNO":
+		ActionBannerOverlay.show_callout("UNO!", str(event.get("actor", "")), Color("ffe179"))
+	elif action == "PLAY_CARD":
+		var title: String = {"+2": "+2 DRAW!", "Skip": "SKIPPED!", "Reverse": "REVERSED!", "Wild": "WILD > " + str(event.get("color", "")).to_upper()}.get(value, "")
+		if not title.is_empty():
+			ActionBannerOverlay.show_callout(title, str(event.get("actor", "")), get_color_from_string(str(event.get("color", ""))))
+	elif action in ["INVASION", "ABILITY"]:
+		var villain := str(event.get("actor", ""))
+		for enemy in guide.enemies:
+			if enemy.id == villain:
+				var title := str(enemy.name).to_upper() if action == "INVASION" else str(enemy.power).to_upper()
+				var effect: String = {"vader": "DRAW ONE CARD", "thanos": "HALVE THE DRAW PILE", "joker": "TRADE ONE CARD", "voldemort": "DRAW TWO CARDS"}.get(villain, "")
+				ActionBannerOverlay.show_callout(title, effect, Color("ff5270"))
+	elif action == "HERO_ABILITY":
+		var hero := hero_info(str(board.players[0].character_id))
+		ActionBannerOverlay.show_callout(str(hero.power).to_upper(), str(hero.effect).split(".")[0], Color("00e5ff"))

@@ -50,6 +50,7 @@ def evaluate_turn(request: TurnRequest):
     if state.winner_id or campaign.awaiting_choice or campaign.completed or campaign.failed:
         raise HTTPException(409, "The match has ended")
     events = []
+    before_counts = {p.id: len(p.cards) for p in state.players}
     try:
         idx = state.current_turn - 1
         if request.action != "AI":
@@ -68,7 +69,8 @@ def evaluate_turn(request: TurnRequest):
                 raise ValueError("Unknown action")
             if request.action != "HERO_ABILITY":
                 state = transition(state, idx, move, request.chosen_color)
-                events.append({"actor": "You", "action": request.action, "card": getattr(move, "name", "a card")})
+                events.append({"actor": "You", "action": request.action, "card": getattr(move, "name", "a card"), "value": getattr(move, "value", None), "color": state.active_color or state.top_card.color})
+            announce_uno(before_counts, state, events)
         elif not state.players[idx].is_ai:
             raise ValueError("The AI cannot play the human turn")
         invaded = False
@@ -91,8 +93,10 @@ def evaluate_turn(request: TurnRequest):
             depth = max(1, min(3, campaign.current_phase + adjustment))
             score, move = search(state, depth, True, idx)
             move = move or "Draw"
+            before_counts = {p.id: len(p.cards) for p in state.players}
             state = transition(state, idx, move)
-            events.append({"actor": state.active_villain, "action": "Draw" if move == "Draw" else "PLAY_CARD", "card": getattr(move, "name", "a card")})
+            events.append({"actor": state.active_villain, "action": "Draw" if move == "Draw" else "PLAY_CARD", "card": getattr(move, "name", "a card"), "value": getattr(move, "value", None), "color": state.active_color or state.top_card.color})
+            announce_uno(before_counts, state, events)
         context = {
             "phase": campaign.current_phase, "match": campaign.game_number_in_phase,
             "card_counts": {p.name: len(p.cards) for p in state.players},
@@ -117,3 +121,9 @@ def evaluate_turn(request: TurnRequest):
 @app.get("/dialogue/{id}")
 def dialogue_result(id: str):
     return DialogueQueue.get(id)
+
+
+def announce_uno(previous, state, events):
+    for player in state.players:
+        if previous.get(player.id) != 1 and len(player.cards) == 1:
+            events.append({"actor": player.name, "player_id": player.id, "action": "UNO", "card": "UNO!"})

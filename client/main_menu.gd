@@ -12,6 +12,7 @@ var current_page := "home"
 func _ready() -> void:
 	theme = UI.theme()
 	MusicManager.set_battle(false)
+	ActionBannerOverlay.clear()
 	manual = preload("res://field_manual.gd").new()
 	settings = preload("res://ui/settings_panel.gd").new()
 	help = preload("res://ui/about_panel.gd").new()
