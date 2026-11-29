@@ -29,6 +29,8 @@ class TrashTalkEngine:
             return fallback
         template = TrashTalkEngine.PROMPT_TEMPLATES.get(villain_id, "You are a calculating card-game director. You played {card}. Give a short taunt.")
         prompt = template.format(card=card_played) + f" Event: {event_type}. Reply with only one short sentence, under 30 words."
+        if context:
+            prompt += " Public board context: " + json.dumps(context, separators=(",", ":")) + ". Do not invent hidden cards."
         try:
             text = TrashTalkEngine._call_llm_api(prompt)
             if text:

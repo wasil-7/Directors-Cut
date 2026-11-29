@@ -78,7 +78,12 @@ def evaluate_turn(request: TurnRequest):
             move = move or "Draw"
             state = transition(state, idx, move)
             events.append({"actor": state.active_villain, "action": "Draw" if move == "Draw" else "PLAY_CARD", "card": getattr(move, "name", "a card")})
-        taunt = TrashTalkEngine.generate_taunt(state.active_villain, getattr(move, "name", "a card"), "invasion" if invaded else "play")
+        taunt = TrashTalkEngine.generate_taunt(state.active_villain, getattr(move, "name", "a card"), "invasion" if invaded else "play", context={
+            "phase": campaign.current_phase, "match": campaign.game_number_in_phase,
+            "card_counts": {p.name: len(p.cards) for p in state.players},
+            "uno_threat": any(len(p.cards) == 1 for p in state.players),
+            "top_card": state.top_card.name, "active_color": state.active_color,
+            "recent_events": events[-4:], "winner": state.winner_id})
     except ValueError as error:
         raise HTTPException(422, str(error)) from error
     CampaignManager.finish_match(campaign, state)
