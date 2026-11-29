@@ -29,7 +29,7 @@ func set_character(id: String) -> void:
 	picture.texture = null
 	if FileAccess.file_exists(path):
 		var image := Image.new()
-		if image.load(path) == OK:
+		if image.load_png_from_buffer(FileAccess.get_file_as_bytes(path)) == OK:
 			picture.texture = ImageTexture.create_from_image(image)
 	elif ResourceLoader.exists(path):
 		picture.texture = load(path)
