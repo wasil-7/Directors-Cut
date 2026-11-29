@@ -73,7 +73,8 @@ def evaluate_turn(request: TurnRequest):
             if ability:
                 events.append(ability)
             search = expectimax if state.active_villain in ["joker", "vader"] else minimax
-            depth = 1 if campaign.difficulty_modifier < 0.9 else (3 if campaign.difficulty_modifier > 1.2 else 2)
+            adjustment = 1 if campaign.difficulty_modifier >= 1.1 else (-1 if campaign.difficulty_modifier <= 0.9 else 0)
+            depth = max(1, min(3, campaign.current_phase + 1 + adjustment))
             score, move = search(state, depth, True, idx)
             move = move or "Draw"
             state = transition(state, idx, move)

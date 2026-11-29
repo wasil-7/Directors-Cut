@@ -65,3 +65,25 @@ def test_final_boss_guaranteed_and_losses_end_campaign():
     board.winner_id = "ai"
     CampaignManager.finish_match(campaign, board)
     assert campaign.failed and not campaign.awaiting_choice
+
+
+def test_first_mcq_choice_changes_search_depth(monkeypatch):
+    from app.main import evaluate_turn
+    from app.models import TurnRequest
+    from app.ai_engine import minimax
+    seen = []
+
+    def search(state, depth, maximizing, player_idx):
+        seen.append(depth)
+        return minimax(state, depth, maximizing, player_idx)
+
+    monkeypatch.setattr("app.main.minimax", search)
+    for key, expected in [("A", 3), ("B", 1)]:
+        data = CampaignManager.start()
+        campaign, state = data["campaign"], data["game_state"]
+        campaign.invasions_occurred = 1
+        CampaignManager.apply_mcq_modifier(campaign, key)
+        for card in [c for p in state.players for c in p.cards] + state.deck + [state.top_card]:
+            card.color, card.value, card.card_type = "Red", "1", "standard"
+        evaluate_turn(TurnRequest(game_state=state, campaign=campaign, action="Draw"))
+        assert seen[-1] == expected
