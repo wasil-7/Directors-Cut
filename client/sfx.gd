@@ -32,8 +32,11 @@ func hook(button: BaseButton) -> void:
 			play("ui_hover"))
 	button.pressed.connect(func(): play("ui_click"))
 
-func _exit_tree() -> void:
+func stop_all() -> void:
 	for voice in voices:
 		voice.stop()
 		voice.stream = null
+
+func _exit_tree() -> void:
+	stop_all()
 	sounds.clear()

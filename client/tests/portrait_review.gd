@@ -29,4 +29,7 @@ func run() -> void:
 	scene.queue_free()
 	await process_frame
 	print("PORTRAIT FRAMING PASSED / 1080p + 720p")
+	root.get_node("MusicManager").stop()
+	root.get_node("SoundManager").stop_all()
+	await create_timer(0.2).timeout
 	quit()

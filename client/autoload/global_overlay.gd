@@ -15,7 +15,10 @@ func _ready() -> void:
 	add_child(color_filter)
 	fps_counter = Label.new()
 	fps_counter.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	fps_counter.position = Vector2(-170, 14)
+	fps_counter.offset_left = -170
+	fps_counter.offset_right = -18
+	fps_counter.offset_top = 14
+	fps_counter.offset_bottom = 45
 	fps_counter.add_theme_color_override("font_color", Color("9de7e7"))
 	fps_counter.add_theme_font_size_override("font_size", 20)
 	fps_counter.mouse_filter = Control.MOUSE_FILTER_IGNORE

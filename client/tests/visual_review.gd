@@ -32,4 +32,7 @@ func run() -> void:
 	await shot("rules-quick-start")
 	arena.queue_free()
 	await create_timer(0.2).timeout
+	root.get_node("MusicManager").stop()
+	root.get_node("SoundManager").stop_all()
+	await create_timer(0.2).timeout
 	quit()

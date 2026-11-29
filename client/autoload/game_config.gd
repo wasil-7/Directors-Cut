@@ -21,13 +21,13 @@ func ensure_audio_buses() -> void:
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
 			AudioServer.set_bus_send(AudioServer.bus_count - 1, "Master")
 
-func apply() -> void:
+func apply(update_display: bool = true) -> void:
 	Engine.max_fps = int(values.fps_cap)
 	for bus in ["Master", "Music", "SFX"]:
 		var level := clampf(float(values[bus.to_lower()]), 0.0, 1.0)
 		AudioServer.set_bus_volume_db(AudioServer.get_bus_index(bus), linear_to_db(maxf(0.0001, level)))
 		AudioServer.set_bus_mute(AudioServer.get_bus_index(bus), level < 0.001)
-	if DisplayServer.get_name() != "headless":
+	if update_display and DisplayServer.get_name() != "headless":
 		var sizes := [Vector2i(1920, 1080), Vector2i(1600, 900), Vector2i(1280, 720)]
 		var dimensions: Vector2i = sizes[clampi(int(values.resolution), 0, 2)]
 		var mode := clampi(int(values.window_mode), 0, 2)
@@ -46,7 +46,7 @@ func apply() -> void:
 func set_value(key: String, value: Variant) -> void:
 	if DEFAULTS.has(key):
 		values[key] = value
-		apply()
+		apply(key in ["window_mode", "resolution"])
 
 func save() -> Error:
 	var config := ConfigFile.new()

@@ -123,5 +123,7 @@ func run() -> void:
 		var file := FileAccess.open(report_path, FileAccess.WRITE)
 		file.store_string(JSON.stringify({"failures": failures, "manual_secret_verified": true, "unimported_png_verified": true, "hero_power_verified": true, "client_server_flow_verified": true}))
 	arena.queue_free()
-	await create_timer(0.1).timeout
+	root.get_node("MusicManager").stop()
+	root.get_node("SoundManager").stop_all()
+	await create_timer(0.2).timeout
 	quit(1 if failures else 0)
