@@ -136,6 +136,13 @@ offset_bottom = 610.0
 text = "DISCARD"
 theme_override_font_sizes/font_size = 26
 
+[node name="Mute" type="Button" parent="."]
+offset_left = 1360.0
+offset_top = 55.0
+offset_right = 1570.0
+offset_bottom = 110.0
+text = "SOUND ON"
+
 [node name="Restart" type="Button" parent="."]
 offset_left = 1600.0
 offset_top = 55.0

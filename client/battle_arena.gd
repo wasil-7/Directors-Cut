@@ -15,10 +15,16 @@ var color_dialog: ConfirmationDialog
 var match_dialog: ConfirmationDialog
 var mcq_dialog: ConfirmationDialog
 var question: Dictionary = {}
+var sounds: Node
 var reveal_tween: Tween
 var api_url := "http://127.0.0.1:8000"
 
 func _ready() -> void:
+	sounds = preload("res://sfx.gd").new()
+	add_child(sounds)
+	$Mute.pressed.connect(func():
+		sounds.muted = not sounds.muted
+		$Mute.text = "SOUND OFF" if sounds.muted else "SOUND ON")
 	apply_theme()
 	var configured := OS.get_environment("DIRECTORS_CUT_API_URL")
 	if not configured.is_empty():
@@ -128,6 +134,8 @@ func process_ai_action(response: Dictionary) -> void:
 	question = response.get("question") if response.get("question") is Dictionary else {}
 	campaign = response.get("campaign", campaign)
 	for event in response.get("events", []):
+		var effect := str(event.get("action", ""))
+		sounds.play({"Draw": "draw", "PLAY_CARD": "play", "INVASION": "invasion", "ABILITY": "ability"}.get(effect, "play"))
 		log_line("[%s] %s %s" % [event.get("actor", "SYSTEM"), event.get("action", ""), event.get("card", "")])
 	if response.get("event") == "INVASION_TRIGGERED":
 		trigger_invasion_cinematic(str(response.get("villain", "system_protocol")))
@@ -196,6 +204,7 @@ func trigger_invasion_cinematic(_villain_id: String) -> void:
 
 func show_match_result() -> void:
 	var victory: bool = board.winner_id == board.players[0].id
+	sounds.play("victory" if victory else "defeat")
 	match_dialog.title = "CAMPAIGN COMPLETE" if campaign.get("completed", false) else ("VICTORY" if victory else "DEFEAT")
 	match_dialog.dialog_text = "Nine matches won. The final cut is yours." if campaign.get("completed", false) else ("Choose your next modifier to continue." if victory else "The director has taken this cut. Start a new campaign.")
 	match_dialog.get_ok_button().text = "NEXT MATCH" if campaign.get("awaiting_choice", false) else "NEW CAMPAIGN"
