@@ -14,7 +14,7 @@ class CampaignManager:
 
     @staticmethod
     def response(campaign):
-        game = new_game(campaign.human_start_cards, campaign.villain_extra_cards)
+        game = new_game(min(7, campaign.human_start_cards + campaign.current_phase - 1), campaign.villain_extra_cards)
         game.players[0].character_id = campaign.hero_id
         game.players[0].name = {"iron_man": "Iron Man", "batman": "Batman", "luke": "Luke Skywalker", "harry": "Harry Potter"}[campaign.hero_id]
         game.turn_limit = {1: 24, 2: 28, 3: 32}[campaign.current_phase]
@@ -38,6 +38,7 @@ class CampaignManager:
         if state.winner_id != human:
             campaign.failed = True
             campaign.matches_lost += 1
+            campaign.current_lives = max(0, campaign.current_lives - 1)
             return
         campaign.wins += 1
         if campaign.current_phase == 3 and campaign.game_number_in_phase == 3:
@@ -98,7 +99,7 @@ class CampaignManager:
 
     @staticmethod
     def retry(campaign):
-        if not campaign.failed or campaign.completed:
+        if not campaign.failed or campaign.completed or campaign.current_lives == 0:
             raise ValueError("Retry is only available after a lost match")
         campaign.failed = False
         return CampaignManager.response(campaign)

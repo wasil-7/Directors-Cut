@@ -20,6 +20,7 @@ def simulate(seed, phase=1, hero="iron_man"):
     campaign.current_phase = phase
     data = CampaignManager.response(campaign)
     state = data["game_state"]
+    state.game_id = f"balance-{seed}-{phase}-{hero}"
     decisions = 0
     while not state.winner_id and decisions < 60:
         human = state.players[0]

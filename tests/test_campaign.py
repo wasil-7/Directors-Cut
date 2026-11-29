@@ -117,3 +117,39 @@ def test_secret_enemy_never_appears_as_a_random_invader(monkeypatch):
     state.turn_number = 4
     invaded, villain, _ = CampaignManager.check_for_invasion(campaign, state)
     assert invaded and villain != "voldemort"
+
+def test_three_losses_spend_one_heart_each_and_retry_preserves_progress():
+    data = CampaignManager.start("batman")
+    campaign = data["campaign"]
+    campaign.current_phase, campaign.game_number_in_phase, campaign.wins = 2, 2, 4
+    for remaining in [2, 1, 0]:
+        board = data["game_state"]
+        board.winner_id = "ai"
+        CampaignManager.finish_match(campaign, board)
+        CampaignManager.finish_match(campaign, board)
+        assert campaign.current_lives == remaining
+        assert campaign.matches_lost == 3 - remaining
+        assert (campaign.current_phase, campaign.game_number_in_phase, campaign.wins) == (2, 2, 4)
+        if remaining:
+            data = CampaignManager.retry(campaign)
+            assert not campaign.failed
+            assert data["game_state"].players[0].character_id == "batman"
+        else:
+            with pytest.raises(ValueError):
+                CampaignManager.retry(campaign)
+            assert client.post("/campaign/retry", json={"campaign": campaign.model_dump()}).status_code == 422
+    assert CampaignManager.start()["campaign"].current_lives == 3
+
+
+def test_victory_does_not_spend_a_heart():
+    data = CampaignManager.start()
+    data["game_state"].winner_id = "human"
+    CampaignManager.finish_match(data["campaign"], data["game_state"])
+    assert data["campaign"].current_lives == 3
+
+
+def test_later_phases_remove_opening_hand_advantage():
+    campaign = CampaignManager.start()["campaign"]
+    for phase, expected in [(1, 5), (2, 6), (3, 7)]:
+        campaign.current_phase = phase
+        assert len(CampaignManager.response(campaign)["game_state"].players[0].cards) == expected

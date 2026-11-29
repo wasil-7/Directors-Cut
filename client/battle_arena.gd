@@ -27,6 +27,7 @@ var dialogue_id := ""
 var pause_overlay: CanvasLayer
 var briefing: CanvasLayer
 var last_master := 0.8
+var hearts: Control
 var mood := Color("00e5ff")
 var api_url := "http://127.0.0.1:8000"
 
@@ -49,6 +50,9 @@ func _ready() -> void:
 	add_child(manual)
 	$Rules.pressed.connect(func(): manual.open(final_revealed))
 	$HeroPower.pressed.connect(_on_hero_power)
+	hearts = preload("res://ui/heart_hud.gd").new()
+	hearts.position = Vector2(1200, 176)
+	add_child(hearts)
 	build_pause_menu()
 	briefing = preload("res://ui/phase_briefing.gd").new()
 	add_child(briefing)
@@ -230,7 +234,7 @@ func render_board() -> void:
 		var button := Button.new()
 		var active: String = str(board.active_color if board.get("active_color") != null else board.top_card.color)
 		var playable: bool = card.card_type == "wild" or card.color == active or card.value == board.top_card.value
-		button.text = str(card.value).to_upper()
+		button.text = {"Reverse": "REV", "Skip": "SKIP", "Wild": "WILD"}.get(str(card.value), str(card.value).to_upper())
 		button.size = Vector2(140, 180)
 		button.set_meta("playable", playable)
 		button.tooltip_text = "Play " + str(card.name) if playable else "Match " + active + " or " + str(board.top_card.value)
@@ -273,8 +277,9 @@ func render_board() -> void:
 	var phase: int = int(campaign.get("current_phase", 1))
 	var safe_start: bool = int(board.get("turn_number", 0)) < 4 and not campaign.get("force_invasion", false) and not (phase == 3 and campaign.get("game_number_in_phase") == 3)
 	var risk_text := "SAFE START" if safe_start else "%d%%*" % int(risk * 100)
-	$CampaignHUD.text = "PHASE %02d / %s     MATCH %d OF 3     INVASION %s" % [phase, ["FIRST CONTACT", "HOSTILE EDIT", "FINAL CUT"][phase - 1], campaign.get("game_number_in_phase", 1), risk_text]
-	$CampaignHUD.tooltip_text = "* Per eligible action after four safe turns. Open How to Play for full rules."
+	$CampaignHUD.text = "PHASE %02d / %s    MATCH %d OF 3" % [phase, ["TACTICAL", "AGGRESSIVE", "RUTHLESS"][phase - 1], campaign.get("game_number_in_phase", 1)]
+	$CampaignHUD.tooltip_text = "Invasion: " + risk_text + ". Chance per eligible action after four safe turns."
+	hearts.set_lives(int(campaign.get("current_lives", 3)))
 	$TurnBudget.text = "%d / %d TURNS" % [board.get("turn_number", 0), board.get("turn_limit", 30)]
 	$Status.text = "YOUR TURN" if board.get("winner_id") == null else str(board.get("result_reason") if board.get("result_reason") != null else "MATCH COMPLETE")
 	var hero: Dictionary = hero_info(str(board.players[0].character_id))
@@ -320,18 +325,20 @@ func trigger_invasion_cinematic(_villain_id: String) -> void:
 func show_match_result() -> void:
 	var victory: bool = board.winner_id == board.players[0].id
 	sounds.play("victory" if victory else "defeat")
-	match_dialog.title = "CAMPAIGN COMPLETE" if campaign.get("completed", false) else ("VICTORY" if victory else "DEFEAT")
-	match_dialog.dialog_text = "Nine matches won. The final cut is yours." if campaign.get("completed", false) else ("Choose a bonus for the next match." if victory else "Retry this match. Your earlier victories are safe.")
+	var exhausted: bool = int(campaign.get("current_lives", 3)) == 0
+	match_dialog.title = "CAMPAIGN OVER" if exhausted else "CAMPAIGN COMPLETE" if campaign.get("completed", false) else ("VICTORY" if victory else "DEFEAT")
+	match_dialog.dialog_text = "Nine matches won. The final cut is yours." if campaign.get("completed", false) else ("Choose a bonus for the next match." if victory else ("Three hearts spent. Choose a hero and try a new run." if exhausted else "%d hearts left. Your earlier victories are safe." % int(campaign.get("current_lives", 3))))
 	if board.get("result_reason") != null:
 		match_dialog.dialog_text += "\n" + str(board.result_reason)
-	match_dialog.get_ok_button().text = "NEXT MATCH" if campaign.get("awaiting_choice", false) else ("RETRY MATCH" if campaign.get("failed", false) else "CHOOSE HERO")
+	match_dialog.get_ok_button().text = "NEXT MATCH" if campaign.get("awaiting_choice", false) else ("RETRY MATCH" if campaign.get("failed", false) and not exhausted else "MAIN MENU")
+	$Continue.text = match_dialog.get_ok_button().text
 	match_dialog.get_cancel_button().text = "VIEW BOARD"
 	match_dialog.popup_centered(Vector2i(720, 200))
 
 func _on_match_continue() -> void:
 	if campaign.get("awaiting_choice", false):
 		show_intermission()
-	elif campaign.get("failed", false):
+	elif campaign.get("failed", false) and int(campaign.get("current_lives", 3)) > 0:
 		send_request("/campaign/retry", {"campaign": campaign})
 	else:
 		get_tree().change_scene_to_file("res://main_menu.tscn")

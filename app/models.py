@@ -69,6 +69,8 @@ class CampaignState(BaseModel):
     force_invasion: bool = False
     hero_id: Literal["iron_man", "batman", "luke", "harry"] = "iron_man"
     matches_lost: int = 0
+    max_lives: Literal[3] = 3
+    current_lives: int = Field(default=3, ge=0, le=3)
 
 
 class CampaignChoice(BaseModel):
