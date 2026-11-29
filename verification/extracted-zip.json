@@ -1,0 +1,61 @@
+{
+  "platform": "Windows-11-10.0.26300-SP0",
+  "packaged_runs": [
+    {
+      "elapsed_seconds": 16.09,
+      "live_dialogue": {
+        "model": "qwen3.5:0.8b",
+        "warmup_seconds": 5.32,
+        "warmup": "Welcome to Director's Cut! You are about to experience an alternate reality where cards have hidden meanings and every move carries a",
+        "turn_dialogue": {
+          "id": "4224a0fabc524afda98d74585232032f",
+          "status": "ready",
+          "text": "Your Yellow 3 is a monster that will take you down!",
+          "source": "ollama"
+        },
+        "api_url": "http://127.0.0.1:52029",
+        "offline_model_included": true
+      },
+      "gameplay": {
+        "client_server_flow_verified": true,
+        "failures": 0,
+        "hero_power_verified": true,
+        "manual_secret_verified": true
+      },
+      "owned_backend_stopped": true
+    },
+    {
+      "elapsed_seconds": 12.57,
+      "live_dialogue": {
+        "model": "qwen3.5:0.8b",
+        "warmup_seconds": 4.93,
+        "warmup": "Greetings! Welcome to Director's Cut\u2014a card game designed to challenge your brain, sharpen your logic, and give you pure",
+        "turn_dialogue": {
+          "id": "09371a0833d94923b83622f30d0a60de",
+          "status": "ready",
+          "text": "You're the mastermind of this board, Red 9 is your ultimate threat.",
+          "source": "ollama"
+        },
+        "api_url": "http://127.0.0.1:55107",
+        "offline_model_included": true
+      },
+      "gameplay": {
+        "client_server_flow_verified": true,
+        "failures": 0,
+        "hero_power_verified": true,
+        "manual_secret_verified": true
+      },
+      "owned_backend_stopped": true
+    }
+  ],
+  "model_blob_sha256": {
+    "sha256-1226d1a5284ac9844d3cac42321227d361d4417af63515132495e5afaf9c2462": "1226d1a5284ac9844d3cac42321227d361d4417af63515132495e5afaf9c2462",
+    "sha256-5ba2eb9bf28c5b5ff7a705f07bd9269f0f2dbd6cb2b4c46d5f98ed8d15d18883": "5ba2eb9bf28c5b5ff7a705f07bd9269f0f2dbd6cb2b4c46d5f98ed8d15d18883",
+    "sha256-889ea3b9143cdc32146c7d530ce5f3d452ec18069086f6f4167ce9ae72a9691f": "889ea3b9143cdc32146c7d530ce5f3d452ec18069086f6f4167ce9ae72a9691f",
+    "sha256-b0108ebdcf5adea94899909c0cd6c12565f079f819991e68e464cb2e69a5d93d": "b0108ebdcf5adea94899909c0cd6c12565f079f819991e68e464cb2e69a5d93d",
+    "sha256-b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+    "sha256-50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32": "50cbab8a892c5f2993b8c7351a99182507472def3b1374558308605d99b86b32",
+    "sha256-3cfce0087eaaa51070eb51ea44b80e6ccfb89d08ce58f4aeb0e48261aa9da329": "3cfce0087eaaa51070eb51ea44b80e6ccfb89d08ce58f4aeb0e48261aa9da329"
+  },
+  "validation_scope": "Real bundled executable/runtime/model paths. PATH/proxy isolation was not performed."
+}

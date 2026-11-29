@@ -1,0 +1,28 @@
+{
+  "artifact": "DirectorsCut-Windows.zip",
+  "bytes": 1366928267,
+  "sha256": "ab7269bacfc7ca40ee168348517c21ca9fb79d1d9d25fb3c5f7f7782edd55dd6",
+  "target": "Windows 10/11 x64, 8 GB RAM minimum, 12 GB recommended",
+  "source_commit": "acf13a36a0d6b9d836551181ea9e5fcfa0dd3a7e",
+  "python_tests_passed": 48,
+  "balance_matches": 1200,
+  "phase_one_win_rates": {
+    "iron_man": 0.87,
+    "batman": 0.76,
+    "luke": 0.86,
+    "harry": 0.81
+  },
+  "extracted_zip_successful_runs": 2,
+  "live_model": "qwen3.5:0.8b",
+  "model_included": true,
+  "graphical_review": [
+    "hero menu and artwork",
+    "quick-start manual readable and separator fixed",
+    "phase/invasion explanations",
+    "real hero-power click",
+    "real draw click",
+    "live dialogue in arena",
+    "normal graphical close"
+  ],
+  "isolation_limit": "Child PATH/proxy isolation was rejected by automatic review; normal bundled runtime paths and a fresh ZIP extraction were verified."
+}

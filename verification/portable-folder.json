@@ -2,41 +2,18 @@
   "platform": "Windows-11-10.0.26300-SP0",
   "packaged_runs": [
     {
-      "elapsed_seconds": 16.41,
+      "elapsed_seconds": 15.62,
       "live_dialogue": {
         "model": "qwen3.5:0.8b",
-        "warmup_seconds": 5.17,
-        "warmup": "Welcome! My office is located on the 8th floor of City Hall, so please let us know your preferred seating",
+        "warmup_seconds": 5.56,
+        "warmup": "Hello there, choose your favorite theme from the thousands of options on our official website and play!",
         "turn_dialogue": {
-          "id": "ca35b08a91974bd798f1742e949a1e22",
+          "id": "eb6fe828dd9343c7ba9d94226f40d6c6",
           "status": "ready",
-          "text": "I'll have you draw Green 4 and get this match!",
+          "text": "I'll draw your Blue 5 and show you the top card before deciding next.",
           "source": "ollama"
         },
-        "api_url": "http://127.0.0.1:61375",
-        "offline_model_included": true
-      },
-      "gameplay": {
-        "client_server_flow_verified": true,
-        "failures": 0,
-        "hero_power_verified": true,
-        "manual_secret_verified": true
-      },
-      "owned_backend_stopped": true
-    },
-    {
-      "elapsed_seconds": 12.02,
-      "live_dialogue": {
-        "model": "qwen3.5:0.8b",
-        "warmup_seconds": 4.85,
-        "warmup": "Welcome to the bustling deck of cards, where strategy meets magic and every player knows how to play like an artist!",
-        "turn_dialogue": {
-          "id": "877c467fe4df47658b939f9382c3dc55",
-          "status": "ready",
-          "text": "I see a red threat in my deck?",
-          "source": "ollama"
-        },
-        "api_url": "http://127.0.0.1:61438",
+        "api_url": "http://127.0.0.1:65261",
         "offline_model_included": true
       },
       "gameplay": {
