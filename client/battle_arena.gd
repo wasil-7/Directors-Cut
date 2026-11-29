@@ -17,6 +17,7 @@ var mcq_dialog: ConfirmationDialog
 var question: Dictionary = {}
 var sounds: Node
 var reveal_tween: Tween
+var recent_lines: Array[String] = []
 var manual: Window
 var menu: Control
 var selected_hero := "iron_man"
@@ -79,21 +80,27 @@ func _ready() -> void:
 		start_campaign("iron_man")
 
 func log_line(message: String) -> void:
-	if reveal_tween and reveal_tween.is_valid():
+	if is_instance_valid(reveal_tween):
 		reveal_tween.kill()
-	var previous: int = console_log.visible_characters
-	if previous < 0:
-		previous = console_log.get_total_character_count()
-	console_log.append_text(message + "\n")
-	if console_log.text.length() > 16000:
-		console_log.text = console_log.text.right(12000)
-		previous = 0
-	var total := console_log.get_total_character_count()
-	console_log.visible_characters = previous
+	var clean := message.strip_edges()
+	for prefix in ["[SYSTEM] ", "[ERROR] ", "> "]:
+		clean = clean.trim_prefix(prefix)
+	var words := clean.left(120).split(" ", false)
+	var line := ""
+	for word in words:
+		if (line + " " + word).strip_edges().length() > 32 and not line.is_empty():
+			recent_lines.append(line)
+			line = ""
+		line = (line + " " + word).strip_edges()
+	if not line.is_empty():
+		recent_lines.append(line)
+	while recent_lines.size() > 3:
+		recent_lines.pop_front()
+	console_log.text = "\n".join(recent_lines)
+	console_log.visible_characters = 0
 	reveal_tween = create_tween()
-	reveal_tween.tween_method(func(count: int):
-		console_log.visible_characters = count
-		console_log.scroll_to_line(maxi(0, console_log.get_line_count() - 1)), previous, total, clampf(float(total - previous) / 100.0, 0.1, 3.0))
+	reveal_tween.tween_property(console_log, "visible_characters", console_log.get_total_character_count(), 0.45)
+
 
 func set_locked(value: bool) -> void:
 	busy = value
@@ -112,7 +119,7 @@ func send_request(path: String, payload: Dictionary) -> void:
 	set_locked(true)
 	var result := http_request.request(api_url + path, ["Content-Type: application/json"], HTTPClient.METHOD_POST, JSON.stringify(payload))
 	if result != OK:
-		log_line("[ERROR] Cannot send request. Start the backend and retry.")
+		log_line("Connection lost. Try again.")
 		set_locked(false)
 
 func _on_draw_pile_pressed() -> void:
@@ -130,7 +137,7 @@ func _on_card_played(card_data: Dictionary) -> void:
 		color_dialog.popup_centered(Vector2i(620, 160))
 		return
 	if card_data.color != (board.get("active_color") if board.get("active_color") != null else top.get("color")) and card_data.value != top.get("value"):
-		log_line("[SYSTEM] Match the color or value.")
+		log_line("Match a color or symbol.")
 		return
 	submit_turn("PLAY_CARD", str(card_data.id))
 
@@ -141,12 +148,12 @@ func submit_turn(action: String, card_id: String = "", chosen_color: String = ""
 
 func _on_ai_response_received(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
-		log_line("[ERROR] Backend unavailable or rejected turn (%s). Your board is preserved; retry. %s" % [response_code, body.get_string_from_utf8().left(180)])
+		log_line("Connection lost. Your hand is safe.")
 		set_locked(false)
 		return
 	var response = JSON.parse_string(body.get_string_from_utf8())
 	if not response is Dictionary or not response.get("game_state") is Dictionary:
-		log_line("[ERROR] Invalid backend response; retry.")
+		log_line("Could not sync. Try again.")
 		set_locked(false)
 		return
 	process_ai_action(response)
@@ -159,7 +166,10 @@ func process_ai_action(response: Dictionary) -> void:
 	for event in response.get("events", []):
 		var effect := str(event.get("action", ""))
 		sounds.play({"Draw": "draw", "PLAY_CARD": "play", "INVASION": "invasion", "ABILITY": "ability", "HERO_ABILITY": "hero", "SHIELD": "hero"}.get(effect, "play"))
-		log_line("[%s] %s %s" % [event.get("actor", "SYSTEM"), event.get("action", ""), event.get("card", "")])
+		if effect in ["ABILITY", "HERO_ABILITY", "SHIELD"]:
+			log_line(str(event.get("card", "")))
+		elif effect == "PLAY_CARD":
+			log_line(str(event.get("actor", "Opponent")).replace("system_protocol", "Director").capitalize() + " played " + str(event.get("card", "")))
 	if response.get("event") == "INVASION_TRIGGERED":
 		trigger_invasion_cinematic(str(response.get("villain", "system_protocol")))
 	if response.has("taunt") and not str(response.taunt).is_empty():
@@ -169,7 +179,7 @@ func process_ai_action(response: Dictionary) -> void:
 		final_revealed = true
 	if response.get("dialogue_id") != null:
 		dialogue_id = str(response.dialogue_id)
-		$ConsoleTitle.text = "VILLAIN BANTER / OLLAMA THINKING"
+		$ConsoleTitle.text = "THINKING..."
 		$DialogueTimer.start()
 	render_board()
 	if board.get("winner_id") != null:
@@ -233,7 +243,7 @@ func render_board() -> void:
 	$CampaignHUD.text = "PHASE %02d / %s     MATCH %d OF 3     INVASION %s" % [phase, ["FIRST CONTACT", "HOSTILE EDIT", "FINAL CUT"][phase - 1], campaign.get("game_number_in_phase", 1), risk_text]
 	$CampaignHUD.tooltip_text = "* Per eligible action after four safe turns. Open How to Play for full rules."
 	$TurnBudget.text = "%d / %d TURNS" % [board.get("turn_number", 0), board.get("turn_limit", 30)]
-	$Status.text = "YOUR TURN / EMPTY YOUR HAND" if board.get("winner_id") == null else str(board.get("result_reason") if board.get("result_reason") != null else "MATCH COMPLETE")
+	$Status.text = "YOUR TURN" if board.get("winner_id") == null else str(board.get("result_reason") if board.get("result_reason") != null else "MATCH COMPLETE")
 	var hero: Dictionary = hero_info(str(board.players[0].character_id))
 	$HeroLabel.text = str(hero.name).to_upper()
 	$HeroPortrait.set_character(str(hero.id))
@@ -336,7 +346,8 @@ func start_campaign(hero: String) -> void:
 	menu.hide()
 	dialogue_id = ""
 	$DialogueTimer.stop()
-	console_log.text = "[SYSTEM] New cut. Five cards. One hero power.\n"
+	recent_lines.clear()
+	console_log.text = ""
 	send_request("/campaign/start", {"hero_id": hero})
 
 func _on_hero_power() -> void:
@@ -474,7 +485,7 @@ func _on_dialogue_received(_result: int, code: int, _headers: PackedStringArray,
 	var data = JSON.parse_string(body.get_string_from_utf8())
 	if data is Dictionary and data.get("id") == dialogue_id and data.get("status") == "ready":
 		log_line("> " + str(data.get("text", "")))
-		$ConsoleTitle.text = "VILLAIN BANTER / LIVE LOCAL AI" if data.get("source") == "ollama" else "VILLAIN BANTER / AI RECONNECTING"
+		$ConsoleTitle.text = "THE DIRECTOR" if data.get("source") == "ollama" else "VILLAIN BANTER / AI RECONNECTING"
 		dialogue_id = ""
 		$DialogueTimer.stop()
 

@@ -77,6 +77,17 @@ func run() -> void:
 	await wait_response()
 	check(arena.board.hero_used and arena.board.turn_number == turns_before, "Hero power must resolve without consuming a turn")
 	check(arena.sounds.sounds.has("hero"), "Hero power must have its own sound")
+	for button in arena.player_hand.get_children():
+		button.disabled = false
+		for i in range(30):
+			arena.animate_card(button, button.position, 0.0, 0, true)
+			arena.animate_card(button, button.position, 0.0, 0, false)
+	await create_timer(0.3).timeout
+	for button in arena.player_hand.get_children():
+		arena.animate_card(button, button.position, 0.0, 0, true)
+	arena.log_line("A clean line")
+	arena.log_line("Another clean line")
+	check(arena.recent_lines.size() <= 3, "Director feed must stay compact")
 	# Arrange a winning Wild without duplicating physical cards.
 	var hand: Array = arena.board.players[0].cards
 	while hand.size() > 1:
