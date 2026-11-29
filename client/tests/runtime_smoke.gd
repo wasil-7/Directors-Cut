@@ -31,6 +31,8 @@ func run() -> void:
 	if arena.board.is_empty():
 		quit(1)
 		return
+	check(arena.briefing.overlay.visible, "Phase one must show the hero briefing")
+	arena.briefing.engage()
 	var custom_name := "portrait_probe_" + str(Time.get_ticks_usec())
 	var custom_path := "user://" + custom_name + ".png"
 	var probe_image := Image.create(8, 8, false, Image.FORMAT_RGBA8)
@@ -127,6 +129,7 @@ func run() -> void:
 		file.store_string(JSON.stringify({"failures": failures, "manual_secret_verified": true, "unimported_png_verified": true, "hero_power_verified": true, "client_server_flow_verified": true}))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(session.save_path))
 	arena.queue_free()
+	root.get_node("ActionBannerOverlay").clear()
 	root.get_node("MusicManager").stop()
 	root.get_node("SoundManager").stop_all()
 	await create_timer(0.2).timeout

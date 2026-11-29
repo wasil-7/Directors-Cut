@@ -25,6 +25,8 @@ var final_revealed := false
 var pending_action := "PLAY_CARD"
 var dialogue_id := ""
 var pause_overlay: CanvasLayer
+var briefing: CanvasLayer
+var last_master := 0.8
 var mood := Color("00e5ff")
 var api_url := "http://127.0.0.1:8000"
 
@@ -32,9 +34,14 @@ func _ready() -> void:
 	DisplayServer.window_set_title("Director's Cut")
 	sounds = SoundManager
 	MusicManager.set_battle(true)
+	last_master = float(GameConfig.values.master) if float(GameConfig.values.master) > 0 else 0.8
 	$Mute.pressed.connect(func():
-		sounds.muted = not sounds.muted
-		$Mute.text = "SOUND OFF" if sounds.muted else "SOUND ON")
+		if float(GameConfig.values.master) > 0:
+			last_master = float(GameConfig.values.master)
+			GameConfig.set_value("master", 0.0)
+		else:
+			GameConfig.set_value("master", last_master)
+		GameConfig.save())
 	apply_theme()
 	GameConfig.changed.connect(apply_visual_preferences)
 	apply_visual_preferences()
@@ -43,6 +50,12 @@ func _ready() -> void:
 	$Rules.pressed.connect(func(): manual.open(final_revealed))
 	$HeroPower.pressed.connect(_on_hero_power)
 	build_pause_menu()
+	briefing = preload("res://ui/phase_briefing.gd").new()
+	add_child(briefing)
+	briefing.engaged.connect(func():
+		GameSession.briefed_phase = int(campaign.current_phase)
+		GameSession.save()
+		set_locked(busy))
 	var configured := OS.get_environment("DIRECTORS_CUT_API_URL")
 	if not configured.is_empty():
 		api_url = configured.trim_suffix("/")
@@ -113,12 +126,13 @@ func log_line(message: String) -> void:
 func set_locked(value: bool) -> void:
 	busy = value
 	var ended: bool = board.get("winner_id") != null
-	draw_pile.disabled = value or board.is_empty() or ended
+	var locked: bool = value or (is_instance_valid(briefing) and briefing.overlay.visible)
+	draw_pile.disabled = locked or board.is_empty() or ended
 	for child in player_hand.get_children():
-		child.disabled = value or ended or not child.get_meta("playable", true)
+		child.disabled = locked or ended or not child.get_meta("playable", true)
 	$Restart.disabled = value
 	$Continue.disabled = value
-	$HeroPower.disabled = value or ended or board.is_empty() or board.get("hero_used", false)
+	$HeroPower.disabled = locked or ended or board.is_empty() or board.get("hero_used", false)
 
 func send_request(path: String, payload: Dictionary) -> void:
 	if busy:
@@ -150,7 +164,7 @@ func _on_card_played(card_data: Dictionary) -> void:
 	submit_turn("PLAY_CARD", str(card_data.id))
 
 func submit_turn(action: String, card_id: String = "", chosen_color: String = "") -> void:
-	if busy or board.is_empty() or board.get("winner_id") != null:
+	if busy or board.is_empty() or board.get("winner_id") != null or (is_instance_valid(briefing) and briefing.overlay.visible):
 		return
 	send_request("/game/evaluate_turn", {"game_state": board, "campaign": campaign, "action": action, "card_id": card_id, "chosen_color": chosen_color})
 
@@ -201,6 +215,8 @@ func process_ai_action(response: Dictionary) -> void:
 	render_board()
 	if board.get("winner_id") != null:
 		show_match_result()
+	elif GameSession.briefed_phase < int(campaign.current_phase):
+		briefing.open(hero_info(str(board.players[0].character_id)), int(campaign.current_phase))
 
 func render_board() -> void:
 	for child in player_hand.get_children():
@@ -291,6 +307,7 @@ func get_color_from_string(color_name: String) -> Color:
 
 func apply_visual_preferences() -> void:
 	glitch_overlay.material.set_shader_parameter("crt_enabled", false)
+	$Mute.text = "SOUND OFF" if float(GameConfig.values.master) <= 0 else "SOUND ON"
 
 func trigger_invasion_cinematic(_villain_id: String) -> void:
 	if not GameConfig.values.screen_shake:
@@ -472,7 +489,7 @@ func show_event_callout(event: Dictionary) -> void:
 			if enemy.id == villain:
 				var title := str(enemy.name).to_upper() if action == "INVASION" else str(enemy.power).to_upper()
 				var effect: String = {"vader": "DRAW ONE CARD", "thanos": "HALVE THE DRAW PILE", "joker": "TRADE ONE CARD", "voldemort": "DRAW TWO CARDS"}.get(villain, "")
-				ActionBannerOverlay.show_callout(title, effect, Color("ff5270"))
+				ActionBannerOverlay.show_callout(title, effect, {"vader": Color("d90429"), "thanos": Color("7b2cbf"), "joker": Color("38b000"), "voldemort": Color("00a878")}.get(villain, Color("00e5ff")))
 	elif action == "HERO_ABILITY":
 		var hero := hero_info(str(board.players[0].character_id))
 		ActionBannerOverlay.show_callout(str(hero.power).to_upper(), str(hero.effect).split(".")[0], Color("00e5ff"))

@@ -48,6 +48,8 @@ func run() -> void:
 	await process_frame
 	var arena = current_scene
 	await wait_for_board(arena)
+	assert(arena.briefing.overlay.visible)
+	arena.briefing.engage()
 	assert(arena.board.players[0].character_id == "luke")
 	assert(FileAccess.file_exists(session.save_path))
 	var saved_id: String = arena.board.game_id
