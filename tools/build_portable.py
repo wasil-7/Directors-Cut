@@ -15,7 +15,7 @@ GODOT = Path.home() / "Downloads/Godot_v4.7.1-stable_win64.exe/Godot_v4.7.1-stab
 
 
 def assemble():
-    frozen = CACHE / "frozen-game/DirectorsCut"
+    frozen = CACHE / "frozen-shell/DirectorsCut"
     if not (frozen / "DirectorsCut.exe").exists():
         raise RuntimeError("Build the frozen launcher first; see PORTABLE_BUILD.md")
     shutil.copytree(frozen, OUT, dirs_exist_ok=True)
@@ -46,10 +46,11 @@ def assemble():
                     ignore=shutil.ignore_patterns("editor", "shader_cache"))
     for name in ["ASSET_CREDITS.md", "README.md", "PORTABLE_BUILD.md"]:
         shutil.copy2(ROOT / name, OUT / name)
+    shutil.copytree(ROOT / "docs", OUT / "docs", dirs_exist_ok=True)
     python_license = Path(sys.base_prefix) / "LICENSE.txt"
     if python_license.exists():
         shutil.copy2(python_license, OUT / "licenses/PYTHON_LICENSE.txt")
-    (OUT / "PLAY ME.txt").write_text("DIRECTOR'S CUT\n\n1. Extract the whole ZIP.\n2. Double-click DirectorsCut.exe.\n3. Pick Iron Man for your first game, then click BEGIN CAMPAIGN.\n\nEverything needed is included. The local AI prepares itself automatically.\nUse HOW TO PLAY in the game for simple rules and character powers.\nWindows 10/11 64-bit; 8 GB RAM minimum, 12 GB recommended.\nNo Python, Godot or Ollama installation and no first-run download is needed.\n", encoding="utf-8")
+    (OUT / "PLAY ME.txt").write_text("DIRECTOR'S CUT\n\n1. Extract the whole ZIP.\n2. Double-click DirectorsCut.exe.\n3. Press PLAY, then NEW CAMPAIGN. Pick a hero and ENGAGE.\n\nEverything needed is included. The local AI prepares itself automatically.\nUse RULES for the visual guide. ESC pauses a match. Each run has three hearts.\nWindows 10/11 64-bit; 8 GB RAM minimum, 12 GB recommended.\nNo Python, Godot or Ollama installation and no first-run download is needed.\n", encoding="utf-8")
     print(f"Assembled {OUT}", flush=True)
 
 
@@ -57,7 +58,7 @@ def archive():
     output = OUT.parent / "DirectorsCut-Windows.zip"
     with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as bundle:
         for file in sorted(OUT.rglob("*")):
-            if not file.is_file() or "logs" in file.parts or file.name in ["portable-error.txt", "portable-check.json"]:
+            if not file.is_file() or "logs" in file.parts or file.name in ["portable-error.txt", "portable-check.json", "gameplay-check.json"]:
                 continue
             bundle.write(file, file.relative_to(OUT.parent))
     digest = hashlib.file_digest(output.open("rb"), "sha256").hexdigest()

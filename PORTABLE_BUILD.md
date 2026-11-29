@@ -9,7 +9,7 @@ Run from the repository root on Windows:
 ```powershell
 .\venv\Scripts\python.exe -m pip install -r requirements-build.txt
 .\venv\Scripts\python.exe tools/fetch_model.py
-.\venv\Scripts\python.exe -m PyInstaller --noconfirm --windowed --onedir --name DirectorsCut --distpath ..\.build-cache\frozen-game --workpath ..\.build-cache\pyinstaller --specpath ..\.build-cache --paths . --collect-submodules uvicorn --collect-submodules app tools/portable_entry.py
+.\venv\Scripts\python.exe -m PyInstaller --noconfirm --windowed --onedir --name DirectorsCut --distpath ..\.build-cache\frozen-shell --workpath ..\.build-cache\pyinstaller --specpath ..\.build-cache --paths . --collect-submodules uvicorn --collect-submodules app tools/portable_entry.py
 # Place the official Ollama v0.40.19 Windows amd64 ZIP in ../.build-cache/.
 # Import the Godot project so all portrait resources are ready.
 godot --headless --path client --editor --import --quit
@@ -24,7 +24,7 @@ The official [Ollama archive](https://github.com/ollama/ollama/releases/tag/v0.4
 
 ## Verify the actual artifact
 
-1. Run the frozen EXE with `--smoke`; it must warm the included Qwen model, obtain a real generated line through `/game/evaluate_turn` and `/dialogue/{id}`, and complete the Godot runtime checks.
+1. Run the frozen EXE with `--smoke`; it must warm the included Qwen model, obtain a real generated line through `/game/evaluate_turn` and `/dialogue/{id}`, and complete the autoload, menu/pause/continue, runtime and three-heart release-flow checks with zero Godot diagnostics.
 2. Inspect `portable-check.json` and `gameplay-check.json`; require dialogue source `ollama` and zero gameplay failures.
 3. Create the ZIP, extract it into a fresh directory, and run the extracted EXE. Confirm from the launch code and runtime logs that it uses the included absolute executable/model paths. A child-environment PATH/proxy isolation test was rejected by automatic approval review during this build, so do not claim that test was performed.
 4. Check that all owned processes exit, that model blobs match the shipped manifest, and that the ZIP's SHA-256 matches its sidecar.

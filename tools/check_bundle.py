@@ -24,6 +24,7 @@ def check(folder, runs):
         gameplay = json.loads((folder / "gameplay-check.json").read_text(encoding="utf-8"))
         assert ai["turn_dialogue"]["source"] == "ollama" and ai["turn_dialogue"]["text"]
         assert gameplay["failures"] == 0
+        assert ai["godot_diagnostics"] == 0 and len(ai["godot_checks"]) == 4
         try:
             urlopen(ai["api_url"] + "/", timeout=1)
         except OSError:

@@ -34,10 +34,9 @@ func apply(update_display: bool = true) -> void:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, mode == 1)
 		if mode == 0:
-			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
 		elif mode == 1:
-			DisplayServer.window_set_size(DisplayServer.screen_get_size())
-			DisplayServer.window_set_position(Vector2i.ZERO)
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 		else:
 			DisplayServer.window_set_size(dimensions)
 			DisplayServer.window_set_position((DisplayServer.screen_get_size() - dimensions) / 2)

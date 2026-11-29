@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import queue
+import re
 import socket
 import stat
 import subprocess
@@ -88,7 +89,7 @@ def run_game(smoke=False, status=lambda text: None):
         raise RuntimeError("The model files are missing. Extract the complete ZIP before playing.")
     prepare_model_store(ROOT / "models")
     try:
-        with (logs / "ollama.log").open("a", encoding="utf-8") as ai_log, (logs / "engine.log").open("a", encoding="utf-8") as engine_log, (logs / "client.log").open("a", encoding="utf-8") as client_log:
+        with (logs / "ollama.log").open("a", encoding="utf-8") as ai_log, (logs / "engine.log").open("a", encoding="utf-8") as engine_log, (logs / "client.log").open("a+", encoding="utf-8") as client_log:
             status("Starting your included local AI...")
             ai = spawn([str(ROOT / "runtime/ollama/ollama.exe"), "serve"], env, ai_log)
             wait_ready(ollama_url + "/api/tags", ai)
@@ -124,19 +125,40 @@ def run_game(smoke=False, status=lambda text: None):
                 report = {"model": MODEL, "warmup_seconds": warmup_seconds, "warmup": welcome, "turn_dialogue": dialogue, "api_url": api_url, "offline_model_included": True}
                 (ROOT / "portable-check.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
             status("Opening Director's Cut...")
-            game = [str(ROOT / "runtime/godot/Godot.exe"), "--path", str(ROOT / "client")]
-            if smoke:
-                env["DIRECTORS_CUT_AUTOSTART"] = "1"
-                env["DIRECTORS_CUT_SMOKE_REPORT"] = str(ROOT / "gameplay-check.json")
-                game += ["--headless", "--script", "res://tests/runtime_smoke.gd"]
-            client = spawn(game, env, client_log, hidden=smoke)
-            result = client.wait()
+            base = [str(ROOT / "runtime/godot/Godot.exe"), "--path", str(ROOT / "client")]
+            scripts = ["autoload_smoke.gd", "menu_smoke.gd", "runtime_smoke.gd", "release_flow.gd"] if smoke else [None]
+            completed = []
+            for script in scripts:
+                client_log.flush()
+                client_log.seek(0, 2)
+                offset = client_log.tell()
+                engine_logfile = logs / "godot-session.log"
+                engine_logfile.unlink(missing_ok=True)
+                game = base + ["--log-file", str(engine_logfile)]
+                if smoke:
+                    env.pop("DIRECTORS_CUT_AUTOSTART", None)
+                    env["DIRECTORS_CUT_SMOKE_REPORT"] = str(ROOT / "gameplay-check.json")
+                    game += ["--headless", "--script", "res://tests/" + script]
+                client = spawn(game, env, client_log, hidden=smoke)
+                try:
+                    result = client.wait(timeout=120 if smoke else None)
+                except subprocess.TimeoutExpired as error:
+                    raise RuntimeError("A packaged Godot check timed out: " + script) from error
+                client_log.seek(offset)
+                output = client_log.read()
+                if engine_logfile.exists():
+                    output += engine_logfile.read_text(encoding="utf-8", errors="replace")
+                if result or (smoke and re.search(r"(?m)^(?:ERROR:|WARNING:|SCRIPT ERROR:)", output)):
+                    raise RuntimeError("Godot failed " + str(script or "normal launch") + ": " + output[-3000:])
+                if smoke:
+                    completed.append(script)
             if smoke:
                 path = ROOT / "gameplay-check.json"
                 if not path.exists() or json.loads(path.read_text()).get("failures") != 0:
                     raise RuntimeError("The packaged gameplay checks did not finish successfully.")
-            if result:
-                raise RuntimeError("The game window could not finish normally. Check logs/client.log.")
+                report["godot_checks"] = completed
+                report["godot_diagnostics"] = 0
+                (ROOT / "portable-check.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
             return 0
     finally:
         cleanup()
