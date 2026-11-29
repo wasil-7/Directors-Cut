@@ -37,6 +37,13 @@ offset_bottom = 200.0
 text = "Connecting to the engine..."
 theme_override_font_sizes/font_size = 24
 
+[node name="CampaignHUD" type="Label" parent="."]
+offset_left = 60.0
+offset_top = 210.0
+offset_right = 1800.0
+offset_bottom = 260.0
+theme_override_font_sizes/font_size = 20
+
 [node name="VillainCount" type="Label" parent="."]
 offset_left = 1160.0
 offset_top = 230.0

@@ -12,12 +12,17 @@ var busy := false
 var endpoint := ""
 var pending_wild := ""
 var color_dialog: ConfirmationDialog
+var match_dialog: ConfirmationDialog
+var question: Dictionary = {}
 var api_url := "http://127.0.0.1:8000"
 
 func _ready() -> void:
 	var configured := OS.get_environment("DIRECTORS_CUT_API_URL")
 	if not configured.is_empty():
 		api_url = configured.trim_suffix("/")
+	match_dialog = ConfirmationDialog.new()
+	match_dialog.confirmed.connect(_on_match_continue)
+	add_child(match_dialog)
 	color_dialog = ConfirmationDialog.new()
 	color_dialog.title = "Choose the active color"
 	color_dialog.dialog_text = "Pick a color to complete your Wild play."
@@ -33,8 +38,8 @@ func _ready() -> void:
 	add_child(color_dialog)
 	http_request.timeout = 15.0
 	http_request.request_completed.connect(_on_ai_response_received)
-	$Restart.pressed.connect(func(): send_request("/game/start", {}))
-	send_request("/game/start", {})
+	$Restart.pressed.connect(func(): send_request("/campaign/start", {}))
+	send_request("/campaign/start", {})
 
 func log_line(message: String) -> void:
 	console_log.append_text(message + "\n")
@@ -95,6 +100,7 @@ func _on_ai_response_received(result: int, response_code: int, _headers: PackedS
 
 func process_ai_action(response: Dictionary) -> void:
 	board = response.game_state
+	question = response.get("question") if response.get("question") is Dictionary else {}
 	campaign = response.get("campaign", campaign)
 	for event in response.get("events", []):
 		log_line("[%s] %s %s" % [event.get("actor", "SYSTEM"), event.get("action", ""), event.get("card", "")])
@@ -106,6 +112,8 @@ func process_ai_action(response: Dictionary) -> void:
 	console_log.add_theme_color_override("default_color", accent)
 	$VillainCount.add_theme_color_override("font_color", accent)
 	render_board()
+	if board.get("winner_id") != null:
+		show_match_result()
 
 func render_board() -> void:
 	for child in player_hand.get_children():
@@ -121,6 +129,12 @@ func render_board() -> void:
 	$TopCard.text = str(board.top_card.name) + "\n" + str(board.get("active_color") if board.get("active_color") != null else board.top_card.color)
 	$TopCard.add_theme_stylebox_override("normal", card_style(str(board.top_card.color)))
 	$VillainCount.text = "%s  /  %d CARDS" % [str(board.active_villain).to_upper().replace("_", " "), board.players[1].cards.size()]
+	var risk: float = 0.0 if board.active_villain != "system_protocol" else float({1: 0.15, 2: 0.35, 3: 0.85}.get(int(campaign.get("current_phase", 1)), 0.15))
+	if int(campaign.get("invasions_occurred", 0)) >= int(campaign.get("current_phase", 1)):
+		risk = 0.0
+	if board.active_villain == "system_protocol" and (campaign.get("force_invasion", false) or (campaign.get("current_phase") == 3 and campaign.get("game_number_in_phase") == 3)):
+		risk = 1.0
+	$CampaignHUD.text = "PHASE %d / 3     MATCH %d / 3     INVASION RISK %d%%     DIFFICULTY %.2f" % [campaign.get("current_phase", 1), campaign.get("game_number_in_phase", 1), int(risk * 100), campaign.get("difficulty_modifier", 1.0)]
 	$Status.text = "Your turn" if board.get("winner_id") == null else "Match ended: " + str(board.winner_id)
 
 func card_style(color_name: String) -> StyleBoxFlat:
@@ -136,3 +150,20 @@ func trigger_invasion_cinematic(_villain_id: String) -> void:
 	var tween := create_tween()
 	tween.tween_property(mat, "shader_parameter/glitch_intensity", 1.0, 0.1)
 	tween.tween_property(mat, "shader_parameter/glitch_intensity", 0.0, 0.6)
+
+func show_match_result() -> void:
+	var victory: bool = board.winner_id == board.players[0].id
+	match_dialog.title = "CAMPAIGN COMPLETE" if campaign.get("completed", false) else ("VICTORY" if victory else "DEFEAT")
+	match_dialog.dialog_text = "Nine matches won. The final cut is yours." if campaign.get("completed", false) else ("Choose your next modifier to continue." if victory else "The director has taken this cut. Start a new campaign.")
+	match_dialog.get_ok_button().text = "NEXT MATCH" if campaign.get("awaiting_choice", false) else "NEW CAMPAIGN"
+	match_dialog.get_cancel_button().text = "VIEW BOARD"
+	match_dialog.popup_centered(Vector2i(720, 200))
+
+func _on_match_continue() -> void:
+	if campaign.get("awaiting_choice", false):
+		show_intermission()
+	else:
+		send_request("/campaign/start", {})
+
+func show_intermission() -> void:
+	log_line("[SYSTEM] Intermission choices arrive in the next checkpoint.")
