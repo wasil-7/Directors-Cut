@@ -7,7 +7,10 @@ client = TestClient(app)
 
 
 def payload():
-    return {"game_state": new_game().model_dump(), "campaign": CampaignState(campaign_id="test", current_phase=1, game_number_in_phase=1, invasions_occurred=1).model_dump(), "action": "Draw"}
+    state = new_game()
+    for card in [c for p in state.players for c in p.cards] + state.deck + [state.top_card]:
+        card.color, card.value, card.card_type = "Red", "1", "standard"
+    return {"game_state": state.model_dump(), "campaign": CampaignState(campaign_id="test", current_phase=1, game_number_in_phase=1, invasions_occurred=1).model_dump(), "action": "Draw"}
 
 
 def test_draw_returns_synced_board():
