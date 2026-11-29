@@ -11,6 +11,9 @@ func shot(name: String) -> void:
 func run() -> void:
 	var config = root.get_node("GameConfig")
 	var previous: Dictionary = config.values.duplicate(true)
+	var resolution := OS.get_environment("DIRECTORS_CUT_QA_RES")
+	if not resolution.is_empty():
+		config.set_value("resolution", ["1920x1080", "1600x900", "1280x720"].find(resolution))
 	menu = load("res://main_menu.tscn").instantiate()
 	root.add_child(menu)
 	current_scene = menu

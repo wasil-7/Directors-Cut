@@ -1,0 +1,74 @@
+{
+  "phase_1/iron_man": {
+    "games": 25,
+    "win_rate": 0.76,
+    "median_decisions": 9,
+    "max_resolved_turns": 24
+  },
+  "phase_1/batman": {
+    "games": 25,
+    "win_rate": 0.68,
+    "median_decisions": 11,
+    "max_resolved_turns": 24
+  },
+  "phase_1/luke": {
+    "games": 25,
+    "win_rate": 0.76,
+    "median_decisions": 13,
+    "max_resolved_turns": 24
+  },
+  "phase_1/harry": {
+    "games": 25,
+    "win_rate": 0.64,
+    "median_decisions": 11,
+    "max_resolved_turns": 24
+  },
+  "phase_2/iron_man": {
+    "games": 25,
+    "win_rate": 0.92,
+    "median_decisions": 7,
+    "max_resolved_turns": 28
+  },
+  "phase_2/batman": {
+    "games": 25,
+    "win_rate": 0.68,
+    "median_decisions": 12,
+    "max_resolved_turns": 28
+  },
+  "phase_2/luke": {
+    "games": 25,
+    "win_rate": 0.64,
+    "median_decisions": 14,
+    "max_resolved_turns": 28
+  },
+  "phase_2/harry": {
+    "games": 25,
+    "win_rate": 0.76,
+    "median_decisions": 12,
+    "max_resolved_turns": 28
+  },
+  "phase_3/iron_man": {
+    "games": 25,
+    "win_rate": 0.88,
+    "median_decisions": 9,
+    "max_resolved_turns": 32
+  },
+  "phase_3/batman": {
+    "games": 25,
+    "win_rate": 0.64,
+    "median_decisions": 13,
+    "max_resolved_turns": 32
+  },
+  "phase_3/luke": {
+    "games": 25,
+    "win_rate": 0.76,
+    "median_decisions": 15,
+    "max_resolved_turns": 32
+  },
+  "phase_3/harry": {
+    "games": 25,
+    "win_rate": 0.68,
+    "median_decisions": 16,
+    "max_resolved_turns": 32
+  }
+}

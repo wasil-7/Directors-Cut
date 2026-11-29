@@ -21,7 +21,7 @@ func run() -> void:
 	var previous: Dictionary = config.values.duplicate(true)
 	var resolution := OS.get_environment("DIRECTORS_CUT_QA_RES")
 	if not resolution.is_empty():
-		config.set_value("resolution", resolution)
+		config.set_value("resolution", ["1920x1080", "1600x900", "1280x720"].find(resolution))
 	session.save_path = "user://qa-release-campaign.json"
 	session.begin("batman")
 	arena = load("res://battle_arena.tscn").instantiate()

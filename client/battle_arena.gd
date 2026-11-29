@@ -489,7 +489,7 @@ func show_event_callout(event: Dictionary) -> void:
 	elif action == "PLAY_CARD":
 		var title: String = {"+2": "+2 DRAW!", "Skip": "SKIPPED!", "Reverse": "REVERSED!", "Wild": "WILD > " + str(event.get("color", "")).to_upper()}.get(value, "")
 		if not title.is_empty():
-			ActionBannerOverlay.show_callout(title, str(event.get("actor", "")), get_color_from_string(str(event.get("color", ""))))
+			ActionBannerOverlay.show_callout(title, str(event.get("actor", "")).replace("system_protocol", "Director"), get_color_from_string(str(event.get("color", ""))))
 	elif action in ["INVASION", "ABILITY"]:
 		var villain := str(event.get("actor", ""))
 		for enemy in guide.enemies:
