@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from app.models import GameState, CampaignState, MCQChoice
 from app.campaign import CampaignManager
 from app.ai_engine import minimax, expectimax
+from app.llm_engine import TrashTalkEngine
 
 app = FastAPI(title="Director's Cut AI Engine")
 
@@ -30,13 +31,18 @@ def evaluate_turn(game_state: GameState, campaign: CampaignState):
     
     if invaded and game_state.active_villain == "system_protocol":
         game_state.active_villain = villain
+        taunt = TrashTalkEngine.generate_taunt(villain, "", "invasion")
         return {
             "event": "INVASION_TRIGGERED",
             "villain": villain,
             "difficulty": difficulty,
+            "taunt": taunt,
             "game_state": game_state
         }
         
+    # If the AI turn logic receives a draw signal (you can add a check here)
+    # The AI engine currently handles 'Draw' via expectimax/minimax
+    # Ensure your engine logic remains:
     player_idx = game_state.current_turn - 1
     
     if game_state.active_villain in ["joker", "vader"]:
@@ -45,10 +51,14 @@ def evaluate_turn(game_state: GameState, campaign: CampaignState):
         score, move = minimax(game_state, depth=3, maximizing=True, player_idx=player_idx)
         
     move_payload = move.model_dump() if move != 'Draw' else 'Draw'
+    card_name = move.name if move != 'Draw' else 'a card'
+    
+    taunt = TrashTalkEngine.generate_taunt(game_state.active_villain, card_name, "play")
 
     return {
         "event": "STANDARD_TURN",
         "action": "PLAY_CARD",
         "expected_score": score,
-        "recommended_move": move_payload
+        "recommended_move": move_payload,
+        "taunt": taunt
     }
