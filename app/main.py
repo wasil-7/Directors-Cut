@@ -4,6 +4,7 @@ from app.campaign import CampaignManager
 from app.ai_engine import minimax, expectimax
 from app.llm_engine import TrashTalkEngine
 from app.rules import new_game, transition
+from app.abilities import AbilityManager
 
 app = FastAPI(title="Director's Cut AI Engine")
 
@@ -54,6 +55,9 @@ def evaluate_turn(request: TurnRequest):
             idx = state.current_turn - 1
             if state.winner_id or not state.players[idx].is_ai:
                 break
+            ability = AbilityManager.apply_signature(state)
+            if ability:
+                events.append(ability)
             search = expectimax if state.active_villain in ["joker", "vader"] else minimax
             score, move = search(state, 2, True, idx)
             move = move or "Draw"

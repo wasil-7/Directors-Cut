@@ -27,3 +27,32 @@ class AbilityManager:
         elif debuff_name == "avada_kedavra":
             return {"action": "ELIMINATE_PLAYER_ROUND"}
         return {"action": "NONE"}
+
+    SIGNATURES = {"thanos": "the_snap", "joker": "anarchy", "vader": "force_choke", "voldemort": "avada_kedavra"}
+
+    @staticmethod
+    def apply_signature(state: GameState):
+        from app.rules import draw_cards
+        villain = state.active_villain
+        if villain not in AbilityManager.SIGNATURES or state.turn_number - state.last_ability_turn < 6:
+            return None
+        state.last_ability_turn = state.turn_number
+        human = next(i for i, p in enumerate(state.players) if not p.is_ai)
+        ai = next(i for i, p in enumerate(state.players) if p.is_ai)
+        if villain == "thanos":
+            count = len(state.deck) // 2
+            state.discard.extend(state.deck[:count])
+            del state.deck[:count]
+            detail = f"The Snap: {count} deck cards banished to the discard reserve."
+        elif villain == "joker":
+            state.players[human].cards, state.players[ai].cards = state.players[ai].cards, state.players[human].cards
+            detail = "Anarchy: your hand and the villain hand have been swapped."
+        elif villain == "vader":
+            count = len(draw_cards(state, human, 2))
+            detail = f"Force Choke: you draw {count} cards."
+        else:
+            count = len(draw_cards(state, human, 3))
+            if len(state.players[ai].cards) > 1:
+                state.discard.append(state.players[ai].cards.pop())
+            detail = f"Avada Kedavra: you draw {count}; one villain card is destroyed."
+        return {"actor": villain, "action": "ABILITY", "card": detail}
