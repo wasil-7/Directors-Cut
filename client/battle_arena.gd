@@ -15,6 +15,7 @@ var color_dialog: ConfirmationDialog
 var match_dialog: ConfirmationDialog
 var mcq_dialog: ConfirmationDialog
 var question: Dictionary = {}
+var reveal_tween: Tween
 var api_url := "http://127.0.0.1:8000"
 
 func _ready() -> void:
@@ -51,8 +52,21 @@ func _ready() -> void:
 	send_request("/campaign/start", {})
 
 func log_line(message: String) -> void:
+	if reveal_tween and reveal_tween.is_valid():
+		reveal_tween.kill()
+	var previous: int = console_log.visible_characters
+	if previous < 0:
+		previous = console_log.get_total_character_count()
 	console_log.append_text(message + "\n")
-	console_log.scroll_to_line(console_log.get_line_count() - 1)
+	if console_log.text.length() > 16000:
+		console_log.text = console_log.text.right(12000)
+		previous = 0
+	var total := console_log.get_total_character_count()
+	console_log.visible_characters = previous
+	reveal_tween = create_tween()
+	reveal_tween.tween_method(func(count: int):
+		console_log.visible_characters = count
+		console_log.scroll_to_line(maxi(0, console_log.get_line_count() - 1)), previous, total, clampf(float(total - previous) / 100.0, 0.1, 3.0))
 
 func set_locked(value: bool) -> void:
 	busy = value
