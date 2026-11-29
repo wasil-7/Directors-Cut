@@ -33,13 +33,14 @@ func set_character(id: String) -> void:
 			picture.texture = ImageTexture.create_from_image(image)
 	elif ResourceLoader.exists(path):
 		picture.texture = load(path)
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if id == "voldemort" else TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	picture.visible = picture.texture != null
 	queue_redraw()
 
 func _draw() -> void:
 	if is_instance_valid(picture) and picture.texture != null:
 		return
-	var center := size * Vector2(0.5, 0.46)
+	var center := size * 0.5
 	var radius := minf(size.x, size.y) * 0.38
 	draw_circle(center, radius, Color(accent, 0.04))
 	draw_arc(center, radius, 0, TAU, 64, Color(accent, 0.25), 2.0, true)
