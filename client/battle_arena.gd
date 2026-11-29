@@ -29,6 +29,7 @@ var mood := Color("00e5ff")
 var api_url := "http://127.0.0.1:8000"
 
 func _ready() -> void:
+	DisplayServer.window_set_title("Director's Cut")
 	sounds = preload("res://sfx.gd").new()
 	add_child(sounds)
 	$Mute.pressed.connect(func():

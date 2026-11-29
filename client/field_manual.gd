@@ -66,7 +66,7 @@ func show_tab(tab_name: String) -> void:
 		for i in range(guide.quick_start.size()):
 			paragraph("%d. %s" % [i + 1, guide.quick_start[i]])
 		for card in guide.cards:
-			paragraph("%s â€” %s" % [card.name, card.text])
+			paragraph("%s: %s" % [card.name, card.text])
 	elif tab_name in ["HEROES", "ENEMIES"]:
 		paragraph("Every hero has one free power per match. Press HERO POWER on your turn." if tab_name == "HEROES" else "Enemy powers are limited. Phase 1: once per match. Later phases: twice, ten turns apart.")
 		for entry in guide.heroes if tab_name == "HEROES" else guide.enemies:

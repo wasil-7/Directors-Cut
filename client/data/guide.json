@@ -31,7 +31,7 @@
       "name": "Iron Man",
       "title": "THE ENGINEER",
       "power": "JARVIS Override",
-      "effect": "Remove two cards from your hand. This can win the match.",
+      "effect": "Remove two cards. This can win the match.",
       "tip": "An easy first hero: save the power until you have two cards left."
     },
     {
@@ -39,7 +39,7 @@
       "name": "Batman",
       "title": "THE TACTICIAN",
       "power": "Contingency Plan",
-      "effect": "Remove one card. Block the next two enemy powers.",
+      "effect": "Remove one card. Block two enemy powers.",
       "tip": "Use it after an invasion for protection, or to remove your final card."
     },
     {
@@ -47,7 +47,7 @@
       "name": "Luke Skywalker",
       "title": "THE REBEL",
       "power": "Jedi Mind Trick",
-      "effect": "Enemy draws three cards. Choose the active color.",
+      "effect": "Enemy draws three. Choose the active color.",
       "tip": "Use it when the enemy is nearly out, then choose your strongest color."
     },
     {
@@ -55,7 +55,7 @@
       "name": "Harry Potter",
       "title": "THE GUARDIAN",
       "power": "Expecto Patronum",
-      "effect": "Remove one card, or up to three if enemy draw penalties have hit you.",
+      "effect": "Remove one card, or up to three after enemy draw penalties.",
       "tip": "Wait for enemy draw pressure, or use it to remove your final card."
     }
   ],
