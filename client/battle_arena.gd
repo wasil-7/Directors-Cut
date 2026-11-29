@@ -354,9 +354,9 @@ func _on_hero_power() -> void:
 func animate_card(button: Button, origin: Vector2, angle: float, index: int, hovering: bool) -> void:
 	if button.disabled:
 		return
-	var previous = button.get_meta("hover_tween", null)
-	if previous is Tween and previous.is_valid():
-		previous.kill()
+	var old_tween = button.get_meta("hover_tween", null)
+	if is_instance_valid(old_tween):
+		old_tween.kill()
 	var motion := create_tween().set_parallel(true)
 	button.set_meta("hover_tween", motion)
 	button.z_index = 100 if hovering else index
