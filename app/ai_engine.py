@@ -1,16 +1,15 @@
 import random
 from app.models import GameState, Card, Player
 
-def get_valid_moves(hand, top_card):
-    moves = []
-    for c in hand:
-        if c.color == top_card.color or c.value == top_card.value or c.card_type != "standard":
-            moves.append(c)
-    return moves
+def get_valid_moves(hand, top_card, active_color=None):
+    from app.rules import valid_moves
+    return valid_moves(hand, top_card, active_color)
+
 
 def apply_move(state: GameState, player_idx: int, move):
     from app.rules import transition
-    return transition(state, player_idx, move)
+    from app.rules import preferred_color
+    return transition(state, player_idx, move, preferred_color(state.players[player_idx].cards))
 
 
 def is_terminal(state: GameState):
@@ -43,7 +42,7 @@ def _search(state, depth, player_idx, stochastic=False):
             return (10000 if state.winner_id == state.players[player_idx].id else -10000), None
         return eval_defensive(state, player_idx), None
     idx = state.current_turn - 1
-    moves = get_valid_moves(state.players[idx].cards, state.top_card) or ["Draw"]
+    moves = get_valid_moves(state.players[idx].cards, state.top_card, state.active_color) or ["Draw"]
     scores = [(_search(apply_move(state, idx, m), depth - 1, player_idx, stochastic)[0], m) for m in moves]
     if idx == player_idx:
         return max(scores, key=lambda pair: pair[0])

@@ -26,6 +26,9 @@ class GameState(BaseModel):
     winner_id: Optional[str] = None
     turn_number: int = 0
     stalled_turns: int = 0
+    direction: int = 1
+    active_color: Optional[str] = None
+    last_ability_turn: int = -6
 
     @model_validator(mode="after")
     def valid_board(self):

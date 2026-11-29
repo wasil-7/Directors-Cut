@@ -10,12 +10,27 @@ var board: Dictionary = {}
 var campaign: Dictionary = {"campaign_id": "local", "current_phase": 1, "game_number_in_phase": 1, "invasions_occurred": 0}
 var busy := false
 var endpoint := ""
+var pending_wild := ""
+var color_dialog: ConfirmationDialog
 var api_url := "http://127.0.0.1:8000"
 
 func _ready() -> void:
 	var configured := OS.get_environment("DIRECTORS_CUT_API_URL")
 	if not configured.is_empty():
 		api_url = configured.trim_suffix("/")
+	color_dialog = ConfirmationDialog.new()
+	color_dialog.title = "Choose the active color"
+	color_dialog.dialog_text = "Pick a color to complete your Wild play."
+	color_dialog.get_ok_button().hide()
+	for color_name in ["Red", "Blue", "Green", "Yellow"]:
+		var choice := color_dialog.add_button(color_name, false, color_name)
+		choice.modulate = get_color_from_string(color_name)
+	color_dialog.custom_action.connect(func(color_name: StringName):
+		color_dialog.hide()
+		set_locked(false)
+		submit_turn("PLAY_CARD", pending_wild, str(color_name)))
+	color_dialog.canceled.connect(func(): set_locked(false))
+	add_child(color_dialog)
 	http_request.timeout = 15.0
 	http_request.request_completed.connect(_on_ai_response_received)
 	$Restart.pressed.connect(func(): send_request("/game/start", {}))
@@ -50,7 +65,12 @@ func _on_card_played(card_data: Dictionary) -> void:
 	if busy:
 		return
 	var top: Dictionary = board.get("top_card", {})
-	if card_data.color != top.get("color") and card_data.value != top.get("value"):
+	if card_data.card_type == "wild":
+		pending_wild = str(card_data.id)
+		set_locked(true)
+		color_dialog.popup_centered(Vector2i(620, 160))
+		return
+	if card_data.color != (board.get("active_color") if board.get("active_color") != null else top.get("color")) and card_data.value != top.get("value"):
 		log_line("[SYSTEM] Match the color or value.")
 		return
 	submit_turn("PLAY_CARD", str(card_data.id))
@@ -95,7 +115,7 @@ func render_board() -> void:
 		button.add_theme_stylebox_override("normal", card_style(str(card.color)))
 		button.pressed.connect(_on_card_played.bind(card))
 		player_hand.add_child(button)
-	$TopCard.text = str(board.top_card.name)
+	$TopCard.text = str(board.top_card.name) + "\n" + str(board.get("active_color") or board.top_card.color)
 	$TopCard.add_theme_stylebox_override("normal", card_style(str(board.top_card.color)))
 	$VillainCount.text = "%s  /  %d CARDS" % [str(board.active_villain).to_upper().replace("_", " "), board.players[1].cards.size()]
 	$Status.text = "Your turn" if board.get("winner_id") == null else "Match ended: " + str(board.winner_id)
